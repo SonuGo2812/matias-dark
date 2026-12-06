@@ -6,6 +6,8 @@ const TEMP_EMAIL_DOMAINS = new Set([
   'fakeinbox.com', 'throwawaymail.com', 'getnada.com', 'dispostable.com',
   'maildrop.cc', 'mohmal.com', 'sharklasers.com', 'burnermail.io',
   'emailondeck.com', 'mintemail.com', 'mytemp.email', 'tempmailo.com',
+  'fakemail.net', 'mailnesia.com', 'spamgourmet.com', 'inboxbear.com',
+  'example.com', 'test.com', 'fake.com', 'abc.com', 'mail.tm', 'tempail.com',
 ]);
 
 const FAKE_NUMBERS = new Set([
@@ -13,27 +15,28 @@ const FAKE_NUMBERS = new Set([
   '1234512345', '9999999999', '0000000000',
 ]);
 
-export function validateContact(contact) {
-  const val = String(contact || '').trim();
-  if (!val) return 'Please enter your WhatsApp number or email address.';
-
-  if (val.includes('@')) {
-    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    if (!emailRe.test(val)) return 'Please enter a valid email address.';
-    const domain = val.split('@')[1].toLowerCase();
-    if (TEMP_EMAIL_DOMAINS.has(domain)) {
-      return 'Please enter a valid personal or business email address (or WhatsApp number).';
-    }
-    return null;
+export function validateEmail(email) {
+  const val = String(email || '').trim().toLowerCase();
+  if (!val) return 'Please enter your email address.';
+  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  if (!emailRe.test(val)) return 'Please enter a valid email address.';
+  const domain = val.split('@')[1];
+  if (TEMP_EMAIL_DOMAINS.has(domain)) {
+    return 'Please enter a valid personal or business email address so we can send you updates.';
   }
+  return null;
+}
 
+export function validatePhone(phone) {
+  const val = String(phone || '').trim();
+  if (!val) return 'Please enter your WhatsApp number.';
   const digits = val.replace(/\D/g, '');
   if (digits.length < 10 || digits.length > 15) {
-    return 'Please enter a valid 10-digit WhatsApp number or email address so we can reach you.';
+    return 'Please enter a valid 10-digit WhatsApp number so our team can reach you.';
   }
   const last10 = digits.slice(-10);
   if (/^(\d)\1{9}$/.test(last10) || FAKE_NUMBERS.has(last10)) {
-    return 'Please enter a valid 10-digit WhatsApp number or email address so we can reach you.';
+    return 'Please enter a valid 10-digit WhatsApp number so our team can reach you.';
   }
   if (digits.length === 10 && /^[0-5]/.test(digits) && !val.startsWith('+')) {
     return 'Please enter a valid WhatsApp number (include country code if outside India).';
@@ -41,7 +44,7 @@ export function validateContact(contact) {
   return null;
 }
 
-async function getOrAssignTicketMeta(sessionId, name, contact) {
+async function getOrAssignTicketMeta(sessionId, name, contact, email) {
   const rawMeta = await redisCmd(['GET', `nexa_meta:${sessionId}`]);
   if (rawMeta) {
     try {
@@ -50,7 +53,7 @@ async function getOrAssignTicketMeta(sessionId, name, contact) {
   }
   const seq = (await redisCmd(['INCR', 'nexa_ticket_seq'])) || Math.floor(Math.random() * 900 + 100);
   const ticket = `C${String(seq).padStart(2, '0')}`;
-  const meta = { ticket, name, contact };
+  const meta = { ticket, name, contact, email: email || '' };
   await redisCmd(['SET', `nexa_meta:${sessionId}`, JSON.stringify(meta), 'EX', String(CHAT_TTL_SECONDS)]);
   return meta;
 }
@@ -68,7 +71,6 @@ async function createForumTopicFast(botToken, forumChatId, sessionId, meta) {
 
   if (res.ok && res.result?.message_thread_id) {
     const threadId = res.result.message_thread_id;
-    // Save thread mapping in background while returning threadId immediately
     await Promise.all([
       redisCmd(['SET', `nexa_topic:${sessionId}`, String(threadId), 'EX', String(CHAT_TTL_SECONDS)]),
       redisCmd(['SET', `nexa_thread:${threadId}`, sessionId, 'EX', String(CHAT_TTL_SECONDS)]),
@@ -100,7 +102,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    const { sessionId, name, contact, message, source } = req.body || {};
+    const { sessionId, name, email, contact, message, source } = req.body || {};
     if (!sessionId || !message || typeof message !== 'string') {
       return res.status(400).json({ error: 'sessionId and message are required' });
     }
@@ -110,10 +112,22 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Please enter your full name.' });
     }
 
-    const cleanContact = String(contact || '').trim().slice(0, 100);
-    const contactErr = validateContact(cleanContact);
-    if (contactErr) {
-      return res.status(400).json({ error: contactErr });
+    const isContactForm = source === 'contact_form';
+    const cleanEmail = String(email || (isContactForm ? contact : '') || '').trim().slice(0, 120);
+    const cleanPhone = String(contact || '').trim().slice(0, 40);
+
+    if (isContactForm) {
+      const emailErr = validateEmail(cleanEmail);
+      if (emailErr) return res.status(400).json({ error: emailErr });
+    } else {
+      if (cleanEmail) {
+        const emailErr = validateEmail(cleanEmail);
+        if (emailErr) return res.status(400).json({ error: emailErr });
+      } else {
+        return res.status(400).json({ error: 'Please enter your email address.' });
+      }
+      const phoneErr = validatePhone(cleanPhone);
+      if (phoneErr) return res.status(400).json({ error: phoneErr });
     }
 
     const cleanMsg = String(message).trim().slice(0, 1500);
@@ -135,11 +149,10 @@ export default async function handler(req, res) {
       ts,
     };
 
-    const isContactForm = source === 'contact_form';
     const [meta, forumChatId, existingTopicId] = await Promise.all([
       isContactForm
-        ? Promise.resolve({ ticket: 'FORM', name: cleanName, contact: cleanContact })
-        : getOrAssignTicketMeta(sessionId, cleanName, cleanContact),
+        ? Promise.resolve({ ticket: 'FORM', name: cleanName, contact: cleanEmail, email: cleanEmail })
+        : getOrAssignTicketMeta(sessionId, cleanName, cleanPhone, cleanEmail),
       redisCmd(['GET', 'nexa_forum_chat_id']),
       isContactForm ? Promise.resolve(null) : redisCmd(['GET', `nexa_topic:${sessionId}`]),
     ]);
@@ -156,17 +169,18 @@ export default async function handler(req, res) {
     const tgPlainText = isContactForm
       ? [
           `📩 New Contact Form Enquiry — ${cleanName}`,
-          `📧 Contact: ${cleanContact}`,
+          `📧 Email: ${cleanEmail}`,
           ``,
           `Client Message: "${cleanMsg}"`,
         ].join('\n')
       : threadId
       ? isNewTopic
-        ? `👤 ${meta.name} | 📱 ${meta.contact}\n\n🟩 ${meta.name}: ${cleanMsg}`
+        ? `👤 ${meta.name} | 📧 ${meta.email || 'N/A'} | 📱 ${meta.contact}\n\n🟩 ${meta.name}: ${cleanMsg}`
         : `🟩 ${meta.name}: ${cleanMsg}`
       : [
           `🟢 [#${meta.ticket} • ${meta.name}]`,
-          `📱 Contact: ${meta.contact}`,
+          `📧 Email: ${meta.email || 'N/A'}`,
+          `📱 WhatsApp: ${meta.contact}`,
           ``,
           `Client Message: "${cleanMsg}"`,
           ``,

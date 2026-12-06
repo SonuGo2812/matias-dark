@@ -8,6 +8,8 @@ const TEMP_EMAIL_DOMAINS = new Set([
   "fakeinbox.com", "throwawaymail.com", "getnada.com", "dispostable.com",
   "maildrop.cc", "mohmal.com", "sharklasers.com", "burnermail.io",
   "emailondeck.com", "mintemail.com", "mytemp.email", "tempmailo.com",
+  "fakemail.net", "mailnesia.com", "spamgourmet.com", "inboxbear.com",
+  "example.com", "test.com", "fake.com", "abc.com", "mail.tm", "tempail.com",
 ]);
 
 const FAKE_NUMBERS = new Set([
@@ -15,34 +17,34 @@ const FAKE_NUMBERS = new Set([
   "1234512345", "9999999999", "0000000000",
 ]);
 
-function validateVisitorForm(name, contact, message, isInitial) {
+function validateVisitorForm(name, email, contact, message, isInitial) {
   const n = name.trim();
   if (n.length < 2 || !/[a-zA-Z]/.test(n)) {
     return "Please enter your full name.";
   }
-  const c = contact.trim();
-  if (!c) return "Please enter your WhatsApp number or email address.";
-  if (c.includes("@")) {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)) {
-      return "Please enter a valid email address.";
-    }
-    const domain = c.split("@")[1].toLowerCase();
-    if (TEMP_EMAIL_DOMAINS.has(domain)) {
-      return "Please enter a valid personal or business email address (or WhatsApp number).";
-    }
-  } else {
-    const digits = c.replace(/\D/g, "");
-    if (digits.length < 10 || digits.length > 15) {
-      return "Please enter a valid 10-digit WhatsApp number or email address so we can reach you.";
-    }
-    const last10 = digits.slice(-10);
-    if (/^(\d)\1{9}$/.test(last10) || FAKE_NUMBERS.has(last10)) {
-      return "Please enter a valid 10-digit WhatsApp number or email address so we can reach you.";
-    }
-    if (digits.length === 10 && /^[0-5]/.test(digits) && !c.startsWith("+")) {
-      return "Please enter a valid WhatsApp number (include country code if outside India).";
-    }
+
+  const em = email.trim().toLowerCase();
+  if (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) {
+    return "Please enter a valid email address.";
   }
+  const domain = em.split("@")[1];
+  if (TEMP_EMAIL_DOMAINS.has(domain)) {
+    return "Please enter a valid personal or business email address so we can send you updates.";
+  }
+
+  const c = contact.trim();
+  const digits = c.replace(/\D/g, "");
+  if (digits.length < 10 || digits.length > 15) {
+    return "Please enter a valid 10-digit WhatsApp number so our team can reach you.";
+  }
+  const last10 = digits.slice(-10);
+  if (/^(\d)\1{9}$/.test(last10) || FAKE_NUMBERS.has(last10)) {
+    return "Please enter a valid 10-digit WhatsApp number so our team can reach you.";
+  }
+  if (digits.length === 10 && /^[0-5]/.test(digits) && !c.startsWith("+")) {
+    return "Please enter a valid WhatsApp number (include country code if outside India).";
+  }
+
   if (isInitial && message.trim().length < 2) {
     return "Please enter a brief message so we can assist you.";
   }
@@ -63,6 +65,7 @@ const NexaChatBridge = () => {
   const [sessionId] = useState(getOrCreateLiveSessionId);
   const [started, setStarted] = useState(() => Boolean(localStorage.getItem("nexa_live_started")));
   const [name, setName] = useState(() => localStorage.getItem("nexa_live_name") || "");
+  const [email, setEmail] = useState(() => localStorage.getItem("nexa_live_email") || "");
   const [contact, setContact] = useState(() => localStorage.getItem("nexa_live_contact") || "");
   const [firstMessage, setFirstMessage] = useState("");
   const [inputMsg, setInputMsg] = useState("");
@@ -177,7 +180,8 @@ const NexaChatBridge = () => {
         body: JSON.stringify({
           sessionId,
           name: name.trim() || "Visitor",
-          contact: contact.trim() || "Not provided",
+          email: email.trim(),
+          contact: contact.trim(),
           message: trimmed,
         }),
       });
@@ -190,6 +194,7 @@ const NexaChatBridge = () => {
       if (isInitial) {
         localStorage.setItem("nexa_live_started", "1");
         localStorage.setItem("nexa_live_name", name.trim());
+        localStorage.setItem("nexa_live_email", email.trim());
         localStorage.setItem("nexa_live_contact", contact.trim());
         setStarted(true);
         setFirstMessage("");
@@ -207,7 +212,7 @@ const NexaChatBridge = () => {
 
   const handleStartSubmit = (e) => {
     e.preventDefault();
-    const validationErr = validateVisitorForm(name, contact, firstMessage, true);
+    const validationErr = validateVisitorForm(name, email, contact, firstMessage, true);
     if (validationErr) {
       setError(validationErr);
       return;
@@ -222,7 +227,6 @@ const NexaChatBridge = () => {
 
   return (
     <>
-      {/* Quick launcher pill right above Chat Pilot when closed */}
       {mode === "closed" && (
         <button
           type="button"
@@ -235,7 +239,6 @@ const NexaChatBridge = () => {
         </button>
       )}
 
-      {/* Unified Dual-Mode Bar shown whenever AI or Live Chat is open */}
       {mode !== "closed" && (
         <div className="nexa-mode-pill-bar" role="tablist" aria-label="Chat Mode">
           <button
@@ -255,7 +258,6 @@ const NexaChatBridge = () => {
         </div>
       )}
 
-      {/* Telegram 2-Way Live Chat Window */}
       {mode === "live" && (
         <div className="nexa-live-window" role="dialog" aria-label="Live Chat with Sonu">
           <div className="nexa-live-header">
@@ -293,11 +295,22 @@ const NexaChatBridge = () => {
                   />
                 </div>
                 <div>
-                  <label htmlFor="nexa-lc-contact">WhatsApp or Email (for follow-up)</label>
+                  <label htmlFor="nexa-lc-email">Email Address</label>
+                  <input
+                    id="nexa-lc-email"
+                    type="email"
+                    placeholder="e.g. rahul@company.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="nexa-lc-contact">WhatsApp Number</label>
                   <input
                     id="nexa-lc-contact"
-                    type="text"
-                    placeholder="e.g. +91 98... or name@agency.com"
+                    type="tel"
+                    placeholder="e.g. +91 98765 43210"
                     value={contact}
                     onChange={(e) => setContact(e.target.value)}
                     required
