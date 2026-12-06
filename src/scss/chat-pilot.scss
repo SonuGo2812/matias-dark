@@ -306,6 +306,19 @@
     max-height: calc(100vh - 170px) !important;
   }
 
+  @media (min-width: 601px) {
+    @at-root {
+      html body #cp-saas-root .cp-saas-box,
+      html body #cp-saas-root #cp-s-box.cp-saas-box.open {
+        bottom: 95px !important;
+        right: 24px !important;
+        width: 380px !important;
+        height: min(560px, calc(100vh - 170px)) !important;
+        max-height: none !important;
+      }
+    }
+  }
+
   /* Chat Header */
   .cp-saas-hdr {
     background: #181814 !important;
