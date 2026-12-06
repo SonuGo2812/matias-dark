@@ -123,6 +123,21 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
+      // Check if bot itself has can_manage_topics permission
+      if (botToken) {
+        const me = await fetch(`https://api.telegram.org/bot${botToken}/getMe`).then((r) => r.json());
+        if (me?.ok && me.result?.id) {
+          const member = await fetch(`https://api.telegram.org/bot${botToken}/getChatMember?chat_id=${msg.chat.id}&user_id=${me.result.id}`).then((r) => r.json());
+          if (member?.ok && member.result?.can_manage_topics === false) {
+            await sendTg(botToken, {
+              chat_id: msg.chat.id,
+              text: `⚠️ Bot is missing "Manage Topics" permission!\n\nGo to Manage Group -> Administrators -> Nexa Studio Live Chat -> Turn ON "Manage Topics" -> Save, then send /bind again.`,
+            });
+            return res.status(200).json({ ok: true });
+          }
+        }
+      }
+
       await redisCmd(['SET', 'nexa_forum_chat_id', String(msg.chat.id)]);
       if (botToken) {
         await sendTg(botToken, {
