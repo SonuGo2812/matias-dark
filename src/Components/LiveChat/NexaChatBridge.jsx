@@ -100,13 +100,17 @@ const NexaChatBridge = () => {
       const cpBox = document.getElementById("cp-s-box");
       const cpWrap = document.getElementById("cp-s-wrap");
       if (cpBox) {
-        if (mode === "ai" && window.innerWidth <= 600) {
+        if (window.innerWidth <= 600) {
           cpBox.style.setProperty("transition", "none", "important");
+          cpBox.style.setProperty("animation", "none", "important");
+          cpBox.style.setProperty("transform", "none", "important");
           cpBox.style.setProperty("top", "52px", "important");
           cpBox.style.setProperty("bottom", "0", "important");
           cpBox.style.setProperty("height", "calc(100% - 52px)", "important");
         } else {
           cpBox.style.removeProperty("transition");
+          cpBox.style.removeProperty("animation");
+          cpBox.style.removeProperty("transform");
           cpBox.style.removeProperty("top");
           cpBox.style.removeProperty("bottom");
           cpBox.style.removeProperty("height");
@@ -183,6 +187,14 @@ const NexaChatBridge = () => {
     const cpBox = document.getElementById("cp-s-box");
     const cpWrap = document.getElementById("cp-s-wrap");
     const cpBtn = document.getElementById("cp-s-robot-btn");
+    if (cpBox && window.innerWidth <= 600) {
+      cpBox.style.setProperty("transition", "none", "important");
+      cpBox.style.setProperty("animation", "none", "important");
+      cpBox.style.setProperty("transform", "none", "important");
+      cpBox.style.setProperty("top", "52px", "important");
+      cpBox.style.setProperty("bottom", "0", "important");
+      cpBox.style.setProperty("height", "calc(100% - 52px)", "important");
+    }
     if (cpBox) cpBox.style.removeProperty("display");
     if (cpWrap) cpWrap.style.removeProperty("display");
     if (cpBtn && (!cpBox || !cpBox.classList.contains("open"))) {

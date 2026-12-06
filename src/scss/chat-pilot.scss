@@ -543,6 +543,9 @@
   /* Mobile fullscreen refinements */
   @media (max-width: 600px) {
       @at-root {
+        html body #cp-s-box,
+        html body #cp-s-box.cp-saas-box,
+        html body #cp-s-box.cp-saas-box.open,
         html body #cp-saas-root .cp-saas-box,
         html body #cp-saas-root #cp-s-box.cp-saas-box.open {
           top: 52px !important;
