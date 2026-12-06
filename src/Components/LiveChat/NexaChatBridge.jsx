@@ -24,15 +24,14 @@ const NexaChatBridge = () => {
   const [error, setError] = useState("");
   const bodyRef = useRef(null);
 
-  // Sync with Chat Pilot DOM (#cp-s-box) without touching Chat Pilot files
+  // Sync with Chat Pilot DOM (#cp-s-box uses .open class) without touching Chat Pilot files
   useEffect(() => {
     const syncFromChatPilot = () => {
       const cpBox = document.getElementById("cp-s-box");
       if (!cpBox) return;
       const isCpVisible =
-        cpBox.style.display !== "none" &&
-        !cpBox.classList.contains("is-hidden") &&
-        cpBox.offsetParent !== null;
+        cpBox.classList.contains("open") &&
+        cpBox.style.display !== "none";
 
       if (isCpVisible && mode === "closed") {
         setMode("ai");
@@ -41,7 +40,7 @@ const NexaChatBridge = () => {
       }
     };
 
-    const interval = setInterval(syncFromChatPilot, 350);
+    const interval = setInterval(syncFromChatPilot, 300);
     return () => clearInterval(interval);
   }, [mode]);
 
@@ -99,7 +98,7 @@ const NexaChatBridge = () => {
     const cpBox = document.getElementById("cp-s-box");
     const cpBtn = document.getElementById("cp-s-robot-btn");
     if (cpBox) cpBox.style.removeProperty("display");
-    if (cpBtn && (!cpBox || cpBox.classList.contains("is-hidden"))) {
+    if (cpBtn && (!cpBox || !cpBox.classList.contains("open"))) {
       cpBtn.click();
     }
     setMode("ai");
@@ -112,7 +111,7 @@ const NexaChatBridge = () => {
   const closeAll = () => {
     const cpClose = document.getElementById("cp-s-close");
     const cpBox = document.getElementById("cp-s-box");
-    if (cpBox && !cpBox.classList.contains("is-hidden") && cpClose) {
+    if (cpBox && cpBox.classList.contains("open") && cpClose) {
       cpClose.click();
     }
     setMode("closed");
