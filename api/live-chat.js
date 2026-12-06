@@ -15,30 +15,44 @@ const FAKE_NUMBERS = new Set([
 
 export function validateContact(contact) {
   const val = String(contact || '').trim();
-  if (!val) return 'Please enter your WhatsApp number or email.';
+  if (!val) return 'Please enter your WhatsApp number or email address.';
 
   if (val.includes('@')) {
     const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     if (!emailRe.test(val)) return 'Please enter a valid email address.';
     const domain = val.split('@')[1].toLowerCase();
     if (TEMP_EMAIL_DOMAINS.has(domain)) {
-      return 'Temporary / disposable emails are not allowed. Please use a real email or WhatsApp.';
+      return 'Please enter a valid personal or business email address (or WhatsApp number).';
     }
     return null;
   }
 
   const digits = val.replace(/\D/g, '');
   if (digits.length < 10 || digits.length > 15) {
-    return 'Please enter a valid 10-digit WhatsApp number (or email).';
+    return 'Please enter a valid 10-digit WhatsApp number or email address so we can reach you.';
   }
   const last10 = digits.slice(-10);
   if (/^(\d)\1{9}$/.test(last10) || FAKE_NUMBERS.has(last10)) {
-    return 'Please enter a real WhatsApp number (test/fake numbers are not allowed).';
+    return 'Please enter a valid 10-digit WhatsApp number or email address so we can reach you.';
   }
   if (digits.length === 10 && /^[0-5]/.test(digits) && !val.startsWith('+')) {
-    return 'Please enter a valid mobile number with country code or a valid Indian 10-digit number.';
+    return 'Please enter a valid WhatsApp number (include country code if outside India).';
   }
   return null;
+}
+
+async function getOrAssignTicketMeta(sessionId, name, contact) {
+  const rawMeta = await redisCmd(['GET', `nexa_meta:${sessionId}`]);
+  if (rawMeta) {
+    try {
+      return typeof rawMeta === 'string' ? JSON.parse(rawMeta) : rawMeta;
+    } catch {}
+  }
+  const seq = (await redisCmd(['INCR', 'nexa_ticket_seq'])) || Math.floor(Math.random() * 900 + 100);
+  const ticket = `C${String(seq).padStart(2, '0')}`;
+  const meta = { ticket, name, contact };
+  await redisCmd(['SET', `nexa_meta:${sessionId}`, JSON.stringify(meta), 'EX', String(CHAT_TTL_SECONDS)]);
+  return meta;
 }
 
 export default async function handler(req, res) {
@@ -99,6 +113,10 @@ export default async function handler(req, res) {
     };
 
     const isContactForm = source === 'contact_form';
+    const meta = isContactForm
+      ? { ticket: 'FORM', name: cleanName, contact: cleanContact }
+      : await getOrAssignTicketMeta(sessionId, cleanName, cleanContact);
+
     const tgPlainText = isContactForm
       ? [
           `📩 New Contact Form Enquiry — ${cleanName}`,
@@ -107,15 +125,27 @@ export default async function handler(req, res) {
           `Client Message: "${cleanMsg}"`,
         ].join('\n')
       : [
-          `💬 New Live Chat — ${cleanName}`,
-          `📱 Contact: ${cleanContact}`,
+          `🟢 [#${meta.ticket} • ${meta.name}]`,
+          `📱 Contact: ${meta.contact}`,
           ``,
           `Client Message: "${cleanMsg}"`,
           ``,
-          `↩️ Swipe-reply to this message to answer`,
+          `↩️ Swipe-reply here to answer ${meta.name}`,
         ].join('\n');
 
-    // Run Redis save + Telegram send in parallel for minimum latency
+    const tgPayload = {
+      chat_id: chatId,
+      text: tgPlainText,
+    };
+
+    if (!isContactForm) {
+      tgPayload.reply_markup = {
+        inline_keyboard: [
+          [{ text: `📜 View History (#${meta.ticket} • ${meta.name})`, callback_data: `hist:${sessionId}` }],
+        ],
+      };
+    }
+
     const [, tgRes] = await Promise.all([
       Promise.all([
         redisCmd(['RPUSH', `nexa_chat:${sessionId}`, JSON.stringify(entry)]),
@@ -124,10 +154,7 @@ export default async function handler(req, res) {
       fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: chatId,
-          text: tgPlainText,
-        }),
+        body: JSON.stringify(tgPayload),
       }).then((r) => r.json()),
     ]);
 
