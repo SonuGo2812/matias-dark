@@ -23,23 +23,46 @@ const Form = ({ isColTwo }) => {
     );
 
     try {
-      const response = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        body: formData,
-      });
+      const name = String(formData.get("name") || "").trim();
+      const email = String(formData.get("email") || "").trim();
+      const message = String(formData.get("message") || "").trim();
 
-      const data = await response.json();
+      const [web3Res, tgRes] = await Promise.allSettled([
+        fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          body: formData,
+        }),
+        fetch("/api/live-chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: `form_${Date.now().toString(36)}`,
+            name,
+            contact: email,
+            message,
+            source: "contact_form",
+          }),
+        }),
+      ]);
 
-      if (response.ok) {
+      const tgOk = tgRes.status === "fulfilled" && tgRes.value.ok;
+      const web3Ok = web3Res.status === "fulfilled" && web3Res.value.ok;
+
+      if (tgOk || web3Ok) {
         setStatus({
           type: "success",
           message: "Message sent successfully. I will get back to you soon.",
         });
         form.reset();
       } else {
+        let errMsg = "Something went wrong. Please try again.";
+        if (tgRes.status === "fulfilled") {
+          const d = await tgRes.value.json().catch(() => ({}));
+          if (d.error) errMsg = d.error;
+        }
         setStatus({
           type: "error",
-          message: data.message || "Something went wrong. Please try again.",
+          message: errMsg,
         });
       }
     } catch {

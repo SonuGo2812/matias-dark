@@ -64,7 +64,7 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         chat_id: msg.chat.id,
         reply_to_message_id: msg.message_id,
-        text: `✅ Sent to visitor (${sessionId})`,
+        text: `✅ Reply sent to visitor`,
       }),
     });
   }

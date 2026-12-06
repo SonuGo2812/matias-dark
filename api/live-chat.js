@@ -63,14 +63,14 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    const { sessionId, name, contact, message } = req.body || {};
+    const { sessionId, name, contact, message, source } = req.body || {};
     if (!sessionId || !message || typeof message !== 'string') {
       return res.status(400).json({ error: 'sessionId and message are required' });
     }
 
     const cleanName = String(name || '').trim().slice(0, 80);
     if (cleanName.length < 2 || !/[a-zA-Z]/.test(cleanName)) {
-      return res.status(400).json({ error: 'Please enter your valid name.' });
+      return res.status(400).json({ error: 'Please enter your full name.' });
     }
 
     const cleanContact = String(contact || '').trim().slice(0, 100);
@@ -81,7 +81,7 @@ export default async function handler(req, res) {
 
     const cleanMsg = String(message).trim().slice(0, 1500);
     if (cleanMsg.length < 2) {
-      return res.status(400).json({ error: 'Please enter a short message.' });
+      return res.status(400).json({ error: 'Please enter a brief message so we can assist you.' });
     }
 
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
@@ -98,14 +98,22 @@ export default async function handler(req, res) {
       ts,
     };
 
-    const tgPlainText = [
-      `💬 New Live Chat — ${cleanName}`,
-      `📱 ${cleanContact}`,
-      ``,
-      `"${cleanMsg}"`,
-      ``,
-      `↩️ Swipe-reply to this message to answer`,
-    ].join('\n');
+    const isContactForm = source === 'contact_form';
+    const tgPlainText = isContactForm
+      ? [
+          `📩 New Contact Form Enquiry — ${cleanName}`,
+          `📧 Contact: ${cleanContact}`,
+          ``,
+          `Client Message: "${cleanMsg}"`,
+        ].join('\n')
+      : [
+          `💬 New Live Chat — ${cleanName}`,
+          `📱 Contact: ${cleanContact}`,
+          ``,
+          `Client Message: "${cleanMsg}"`,
+          ``,
+          `↩️ Swipe-reply to this message to answer`,
+        ].join('\n');
 
     // Run Redis save + Telegram send in parallel for minimum latency
     const [, tgRes] = await Promise.all([

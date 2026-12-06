@@ -18,33 +18,33 @@ const FAKE_NUMBERS = new Set([
 function validateVisitorForm(name, contact, message, isInitial) {
   const n = name.trim();
   if (n.length < 2 || !/[a-zA-Z]/.test(n)) {
-    return "Please enter your valid name (at least 2 letters).";
+    return "Please enter your full name.";
   }
   const c = contact.trim();
-  if (!c) return "Please enter your WhatsApp number or email.";
+  if (!c) return "Please enter your WhatsApp number or email address.";
   if (c.includes("@")) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)) {
       return "Please enter a valid email address.";
     }
     const domain = c.split("@")[1].toLowerCase();
     if (TEMP_EMAIL_DOMAINS.has(domain)) {
-      return "Temporary/disposable emails are not allowed. Use a real email or WhatsApp.";
+      return "Please enter a valid personal or business email address (or WhatsApp number).";
     }
   } else {
     const digits = c.replace(/\D/g, "");
     if (digits.length < 10 || digits.length > 15) {
-      return "Please enter a valid 10-digit WhatsApp number (or email).";
+      return "Please enter a valid 10-digit WhatsApp number or email address so we can reach you.";
     }
     const last10 = digits.slice(-10);
     if (/^(\d)\1{9}$/.test(last10) || FAKE_NUMBERS.has(last10)) {
-      return "Please enter a real WhatsApp number (fake/test numbers are blocked).";
+      return "Please enter a valid 10-digit WhatsApp number or email address so we can reach you.";
     }
     if (digits.length === 10 && /^[0-5]/.test(digits) && !c.startsWith("+")) {
-      return "Please enter a valid mobile number (with country code if outside India).";
+      return "Please enter a valid WhatsApp number (include country code if outside India).";
     }
   }
   if (isInitial && message.trim().length < 2) {
-    return "Please type a short message.";
+    return "Please enter a brief message so we can assist you.";
   }
   return null;
 }
