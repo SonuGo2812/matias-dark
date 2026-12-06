@@ -109,8 +109,7 @@ const Header = () => {
             <button
               type="button"
               onClick={() => {
-                const btn = document.getElementById("cp-s-robot-btn") || document.getElementById("cp-s-expand-btn");
-                if (btn) btn.click();
+                window.dispatchEvent(new Event("nexa:open-ai"));
               }}
               className="nav__ai-btn d-none d-sm-flex align-items-center gap-2"
               title="Chat with 24/7 AI Guide"
