@@ -94,17 +94,35 @@ const NexaChatBridge = () => {
     return () => clearInterval(interval);
   }, [mode]);
 
-  // Toggle Chat Pilot visibility when switching between AI & Live mode
+  // Toggle Chat Pilot visibility & mobile offset below switcher bar
   useEffect(() => {
-    const cpBox = document.getElementById("cp-s-box");
-    const cpWrap = document.getElementById("cp-s-wrap");
-    if (mode === "live") {
-      if (cpBox) cpBox.style.setProperty("display", "none", "important");
-      if (cpWrap) cpWrap.style.setProperty("display", "none", "important");
-    } else {
-      if (cpBox) cpBox.style.removeProperty("display");
-      if (cpWrap) cpWrap.style.removeProperty("display");
-    }
+    const syncMobileLayout = () => {
+      const cpBox = document.getElementById("cp-s-box");
+      const cpWrap = document.getElementById("cp-s-wrap");
+      if (mode === "live") {
+        if (cpBox) cpBox.style.setProperty("display", "none", "important");
+        if (cpWrap) cpWrap.style.setProperty("display", "none", "important");
+      } else {
+        if (cpBox) cpBox.style.removeProperty("display");
+        if (cpWrap) cpWrap.style.removeProperty("display");
+      }
+
+      if (cpBox) {
+        if (mode === "ai" && window.innerWidth <= 600) {
+          cpBox.style.setProperty("top", "52px", "important");
+          cpBox.style.setProperty("bottom", "0", "important");
+          cpBox.style.setProperty("height", "calc(100% - 52px)", "important");
+        } else {
+          cpBox.style.removeProperty("top");
+          cpBox.style.removeProperty("bottom");
+          cpBox.style.removeProperty("height");
+        }
+      }
+    };
+
+    syncMobileLayout();
+    window.addEventListener("resize", syncMobileLayout);
+    return () => window.removeEventListener("resize", syncMobileLayout);
   }, [mode]);
 
   // Listen for global "open AI" triggers from Header / Banner buttons

@@ -529,18 +529,20 @@
 
   /* Mobile fullscreen refinements */
   @media (max-width: 600px) {
-    .cp-saas-box,
-    #cp-s-box.cp-saas-box.open {
-      top: 52px !important;
-      left: 0 !important;
-      right: 0 !important;
-      bottom: 0 !important;
-      width: 100% !important;
-      height: auto !important;
-      max-height: none !important;
-      z-index: 2147483646 !important;
-      border: none !important;
-      border-radius: 0 !important;
+    @at-root {
+      html body #cp-saas-root .cp-saas-box,
+      html body #cp-saas-root #cp-s-box.cp-saas-box.open {
+        top: 52px !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        height: calc(100% - 52px) !important;
+        max-height: none !important;
+        z-index: 2147483646 !important;
+        border: none !important;
+        border-radius: 0 !important;
+      }
     }
     .cp-saas-hdr {
       background: #181814 !important;
