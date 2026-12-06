@@ -1,0 +1,314 @@
+import React, { useEffect, useRef, useState } from "react";
+import { XLg, SendFill, Robot, ChatDotsFill } from "react-bootstrap-icons";
+import "./nexa-live-chat.scss";
+
+function getOrCreateLiveSessionId() {
+  let sid = localStorage.getItem("nexa_live_sess");
+  if (!sid) {
+    sid = "sess_" + Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
+    localStorage.setItem("nexa_live_sess", sid);
+  }
+  return sid;
+}
+
+const NexaChatBridge = () => {
+  const [mode, setMode] = useState("closed"); // 'closed' | 'ai' | 'live'
+  const [sessionId] = useState(getOrCreateLiveSessionId);
+  const [started, setStarted] = useState(() => Boolean(localStorage.getItem("nexa_live_started")));
+  const [name, setName] = useState(() => localStorage.getItem("nexa_live_name") || "");
+  const [contact, setContact] = useState(() => localStorage.getItem("nexa_live_contact") || "");
+  const [firstMessage, setFirstMessage] = useState("");
+  const [inputMsg, setInputMsg] = useState("");
+  const [messages, setMessages] = useState([]);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const bodyRef = useRef(null);
+
+  // Sync with Chat Pilot DOM (#cp-s-box) without touching Chat Pilot files
+  useEffect(() => {
+    const syncFromChatPilot = () => {
+      const cpBox = document.getElementById("cp-s-box");
+      if (!cpBox) return;
+      const isCpVisible =
+        cpBox.style.display !== "none" &&
+        !cpBox.classList.contains("is-hidden") &&
+        cpBox.offsetParent !== null;
+
+      if (isCpVisible && mode === "closed") {
+        setMode("ai");
+      } else if (!isCpVisible && mode === "ai") {
+        setMode("closed");
+      }
+    };
+
+    const interval = setInterval(syncFromChatPilot, 350);
+    return () => clearInterval(interval);
+  }, [mode]);
+
+  // Toggle Chat Pilot visibility when switching between AI & Live mode
+  useEffect(() => {
+    const cpBox = document.getElementById("cp-s-box");
+    const cpWrap = document.getElementById("cp-s-wrap");
+    if (mode === "live") {
+      if (cpBox) cpBox.style.setProperty("display", "none", "important");
+      if (cpWrap) cpWrap.style.setProperty("display", "none", "important");
+    } else if (mode === "ai") {
+      if (cpBox) cpBox.style.removeProperty("display");
+      if (cpWrap) cpWrap.style.removeProperty("display");
+    } else {
+      if (cpWrap) cpWrap.style.removeProperty("display");
+    }
+  }, [mode]);
+
+  // Poll messages when Live Chat is open & started
+  useEffect(() => {
+    if (mode !== "live" || !started) return;
+
+    let cancelled = false;
+    const fetchMessages = async () => {
+      try {
+        const res = await fetch(`/api/live-chat?sessionId=${encodeURIComponent(sessionId)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && Array.isArray(data.messages)) {
+          setMessages((prev) => {
+            if (data.messages.length === 0 && prev.length > 0) return prev;
+            return data.messages;
+          });
+        }
+      } catch {
+        // Silent retry on next poll
+      }
+    };
+
+    fetchMessages();
+    const timer = setInterval(fetchMessages, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [mode, started, sessionId]);
+
+  useEffect(() => {
+    if (bodyRef.current) {
+      bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
+    }
+  }, [messages, mode]);
+
+  const openAiMode = () => {
+    const cpBox = document.getElementById("cp-s-box");
+    const cpBtn = document.getElementById("cp-s-robot-btn");
+    if (cpBox) cpBox.style.removeProperty("display");
+    if (cpBtn && (!cpBox || cpBox.classList.contains("is-hidden"))) {
+      cpBtn.click();
+    }
+    setMode("ai");
+  };
+
+  const openLiveMode = () => {
+    setMode("live");
+  };
+
+  const closeAll = () => {
+    const cpClose = document.getElementById("cp-s-close");
+    const cpBox = document.getElementById("cp-s-box");
+    if (cpBox && !cpBox.classList.contains("is-hidden") && cpClose) {
+      cpClose.click();
+    }
+    setMode("closed");
+  };
+
+  const sendLiveMessage = async (textToSend, isInitial = false) => {
+    const trimmed = textToSend.trim();
+    if (!trimmed) return;
+    setSending(true);
+    setError("");
+
+    try {
+      const res = await fetch("/api/live-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId,
+          name: name.trim() || "Visitor",
+          contact: contact.trim() || "Not provided",
+          message: trimmed,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Failed to send message");
+      }
+
+      if (isInitial) {
+        localStorage.setItem("nexa_live_started", "1");
+        localStorage.setItem("nexa_live_name", name.trim());
+        localStorage.setItem("nexa_live_contact", contact.trim());
+        setStarted(true);
+        setFirstMessage("");
+      } else {
+        setInputMsg("");
+      }
+
+      setMessages((prev) => [...prev, data.entry]);
+    } catch (err) {
+      setError(err.message || "Could not send message right now.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleStartSubmit = (e) => {
+    e.preventDefault();
+    if (!name.trim() || !contact.trim() || !firstMessage.trim()) {
+      setError("Please fill your name, WhatsApp/Email, and message.");
+      return;
+    }
+    sendLiveMessage(firstMessage, true);
+  };
+
+  const handleChatSubmit = (e) => {
+    e.preventDefault();
+    sendLiveMessage(inputMsg, false);
+  };
+
+  return (
+    <>
+      {/* Quick launcher pill right above Chat Pilot when closed */}
+      {mode === "closed" && (
+        <button
+          type="button"
+          className="nexa-live-launcher-pill"
+          onClick={openLiveMode}
+          aria-label="Chat Live with Sonu"
+        >
+          <span className="dot" />
+          <span>Live Chat with Sonu</span>
+        </button>
+      )}
+
+      {/* Unified Dual-Mode Bar shown whenever AI or Live Chat is open */}
+      {mode !== "closed" && (
+        <div className="nexa-mode-pill-bar" role="tablist" aria-label="Chat Mode">
+          <button
+            type="button"
+            className={`nexa-mode-btn ${mode === "ai" ? "active" : ""}`}
+            onClick={openAiMode}
+          >
+            <Robot size={14} /> AI Guide
+          </button>
+          <button
+            type="button"
+            className={`nexa-mode-btn ${mode === "live" ? "active" : ""}`}
+            onClick={openLiveMode}
+          >
+            <ChatDotsFill size={14} /> Live Chat (Sonu)
+          </button>
+        </div>
+      )}
+
+      {/* Telegram 2-Way Live Chat Window */}
+      {mode === "live" && (
+        <div className="nexa-live-window" role="dialog" aria-label="Live Chat with Sonu">
+          <div className="nexa-live-header">
+            <div className="title-wrap">
+              <div className="avatar-badge">SG</div>
+              <div>
+                <h4>Sonu Goswami • Nexa Studio</h4>
+                <div className="status-sub">
+                  <span>●</span> Direct Private Live Chat
+                </div>
+              </div>
+            </div>
+            <button type="button" className="close-btn" onClick={closeAll} aria-label="Close Live Chat">
+              <XLg size={14} />
+            </button>
+          </div>
+
+          <div className="nexa-live-body" ref={bodyRef}>
+            {error && <div className="nexa-error-banner">{error}</div>}
+
+            {!started ? (
+              <form className="nexa-intro-form" onSubmit={handleStartSubmit}>
+                <p className="intro-note">
+                  Chat directly with Sonu right here — your privacy is protected and no personal phone numbers are shared.
+                </p>
+                <div>
+                  <label htmlFor="nexa-lc-name">Your Name</label>
+                  <input
+                    id="nexa-lc-name"
+                    type="text"
+                    placeholder="e.g. Rahul Sharma"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="nexa-lc-contact">WhatsApp or Email (for follow-up)</label>
+                  <input
+                    id="nexa-lc-contact"
+                    type="text"
+                    placeholder="e.g. +91 98... or name@agency.com"
+                    value={contact}
+                    onChange={(e) => setContact(e.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="nexa-lc-msg">How can we help?</label>
+                  <textarea
+                    id="nexa-lc-msg"
+                    placeholder="Tell me about your website, Shopify, or tool inquiry..."
+                    value={firstMessage}
+                    onChange={(e) => setFirstMessage(e.target.value)}
+                    required
+                  />
+                </div>
+                <button type="submit" className="start-btn" disabled={sending}>
+                  <SendFill size={14} />
+                  {sending ? "Connecting..." : "Start Live Chat"}
+                </button>
+              </form>
+            ) : (
+              <>
+                <div className="nexa-msg-row sonu">
+                  <div className="nexa-msg-bubble">
+                    Hi {name || "there"}! 👋 Your message has been sent directly to Sonu. Replies appear right here in real time.
+                  </div>
+                </div>
+                {messages.map((m) => (
+                  <div key={m.id} className={`nexa-msg-row ${m.sender === "sonu" ? "sonu" : "visitor"}`}>
+                    <div className="nexa-msg-bubble">{m.text}</div>
+                    <span className="nexa-msg-meta">
+                      {m.sender === "sonu" ? "Sonu" : "You"} •{" "}
+                      {new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </span>
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+
+          {started && (
+            <form className="nexa-live-footer" onSubmit={handleChatSubmit}>
+              <input
+                type="text"
+                placeholder="Type your message..."
+                value={inputMsg}
+                onChange={(e) => setInputMsg(e.target.value)}
+                disabled={sending}
+              />
+              <button type="submit" disabled={sending || !inputMsg.trim()} aria-label="Send message">
+                <SendFill size={15} />
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+    </>
+  );
+};
+
+export default NexaChatBridge;

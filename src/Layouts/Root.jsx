@@ -4,6 +4,7 @@ import Footer from "../Components/Shared/Footer/Footer";
 import { Outlet, useLocation } from "react-router-dom";
 import Banner from "../Components/Banner/Banner";
 import CartDrawer from "../Components/Cart/CartDrawer";
+import NexaChatBridge from "../Components/LiveChat/NexaChatBridge";
 
 const Root = () => {
   const location = useLocation();
@@ -24,6 +25,7 @@ const Root = () => {
       </main>
       <Footer />
       <CartDrawer />
+      <NexaChatBridge />
     </>
   );
 };
