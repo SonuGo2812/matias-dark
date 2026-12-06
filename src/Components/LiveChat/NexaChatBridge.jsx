@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { XLg, SendFill, Robot, ChatDotsFill } from "react-bootstrap-icons";
 import "./nexa-live-chat.scss";
 
@@ -94,29 +94,31 @@ const NexaChatBridge = () => {
     return () => clearInterval(interval);
   }, [mode]);
 
-  // Toggle Chat Pilot visibility & mobile offset below switcher bar
-  useEffect(() => {
+  // Toggle Chat Pilot visibility & mobile offset below switcher bar synchronously before paint
+  useLayoutEffect(() => {
     const syncMobileLayout = () => {
       const cpBox = document.getElementById("cp-s-box");
       const cpWrap = document.getElementById("cp-s-wrap");
+      if (cpBox) {
+        if (mode === "ai" && window.innerWidth <= 600) {
+          cpBox.style.setProperty("transition", "none", "important");
+          cpBox.style.setProperty("top", "52px", "important");
+          cpBox.style.setProperty("bottom", "0", "important");
+          cpBox.style.setProperty("height", "calc(100% - 52px)", "important");
+        } else {
+          cpBox.style.removeProperty("transition");
+          cpBox.style.removeProperty("top");
+          cpBox.style.removeProperty("bottom");
+          cpBox.style.removeProperty("height");
+        }
+      }
+
       if (mode === "live") {
         if (cpBox) cpBox.style.setProperty("display", "none", "important");
         if (cpWrap) cpWrap.style.setProperty("display", "none", "important");
       } else {
         if (cpBox) cpBox.style.removeProperty("display");
         if (cpWrap) cpWrap.style.removeProperty("display");
-      }
-
-      if (cpBox) {
-        if (mode === "ai" && window.innerWidth <= 600) {
-          cpBox.style.setProperty("top", "52px", "important");
-          cpBox.style.setProperty("bottom", "0", "important");
-          cpBox.style.setProperty("height", "calc(100% - 52px)", "important");
-        } else {
-          cpBox.style.removeProperty("top");
-          cpBox.style.removeProperty("bottom");
-          cpBox.style.removeProperty("height");
-        }
       }
     };
 
