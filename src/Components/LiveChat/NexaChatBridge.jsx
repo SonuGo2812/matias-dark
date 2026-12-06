@@ -2,6 +2,53 @@ import React, { useEffect, useRef, useState } from "react";
 import { XLg, SendFill, Robot, ChatDotsFill } from "react-bootstrap-icons";
 import "./nexa-live-chat.scss";
 
+const TEMP_EMAIL_DOMAINS = new Set([
+  "mailinator.com", "tempmail.com", "temp-mail.org", "10minutemail.com",
+  "guerrillamail.com", "guerrillamailblock.com", "yopmail.com", "trashmail.com",
+  "fakeinbox.com", "throwawaymail.com", "getnada.com", "dispostable.com",
+  "maildrop.cc", "mohmal.com", "sharklasers.com", "burnermail.io",
+  "emailondeck.com", "mintemail.com", "mytemp.email", "tempmailo.com",
+]);
+
+const FAKE_NUMBERS = new Set([
+  "1234567890", "0123456789", "9876543210", "0987654321",
+  "1234512345", "9999999999", "0000000000",
+]);
+
+function validateVisitorForm(name, contact, message, isInitial) {
+  const n = name.trim();
+  if (n.length < 2 || !/[a-zA-Z]/.test(n)) {
+    return "Please enter your valid name (at least 2 letters).";
+  }
+  const c = contact.trim();
+  if (!c) return "Please enter your WhatsApp number or email.";
+  if (c.includes("@")) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)) {
+      return "Please enter a valid email address.";
+    }
+    const domain = c.split("@")[1].toLowerCase();
+    if (TEMP_EMAIL_DOMAINS.has(domain)) {
+      return "Temporary/disposable emails are not allowed. Use a real email or WhatsApp.";
+    }
+  } else {
+    const digits = c.replace(/\D/g, "");
+    if (digits.length < 10 || digits.length > 15) {
+      return "Please enter a valid 10-digit WhatsApp number (or email).";
+    }
+    const last10 = digits.slice(-10);
+    if (/^(\d)\1{9}$/.test(last10) || FAKE_NUMBERS.has(last10)) {
+      return "Please enter a real WhatsApp number (fake/test numbers are blocked).";
+    }
+    if (digits.length === 10 && /^[0-5]/.test(digits) && !c.startsWith("+")) {
+      return "Please enter a valid mobile number (with country code if outside India).";
+    }
+  }
+  if (isInitial && message.trim().length < 2) {
+    return "Please type a short message.";
+  }
+  return null;
+}
+
 function getOrCreateLiveSessionId() {
   let sid = localStorage.getItem("nexa_live_sess");
   if (!sid) {
@@ -81,7 +128,7 @@ const NexaChatBridge = () => {
     };
 
     fetchMessages();
-    const timer = setInterval(fetchMessages, 3000);
+    const timer = setInterval(fetchMessages, 2000);
     return () => {
       cancelled = true;
       clearInterval(timer);
@@ -160,8 +207,9 @@ const NexaChatBridge = () => {
 
   const handleStartSubmit = (e) => {
     e.preventDefault();
-    if (!name.trim() || !contact.trim() || !firstMessage.trim()) {
-      setError("Please fill your name, WhatsApp/Email, and message.");
+    const validationErr = validateVisitorForm(name, contact, firstMessage, true);
+    if (validationErr) {
+      setError(validationErr);
       return;
     }
     sendLiveMessage(firstMessage, true);

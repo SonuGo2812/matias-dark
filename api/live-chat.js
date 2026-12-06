@@ -1,5 +1,46 @@
 import { CHAT_TTL_SECONDS, getRedisConfig, redisCmd } from './_redis.js';
 
+const TEMP_EMAIL_DOMAINS = new Set([
+  'mailinator.com', 'tempmail.com', 'temp-mail.org', '10minutemail.com',
+  'guerrillamail.com', 'guerrillamailblock.com', 'yopmail.com', 'trashmail.com',
+  'fakeinbox.com', 'throwawaymail.com', 'getnada.com', 'dispostable.com',
+  'maildrop.cc', 'mohmal.com', 'sharklasers.com', 'burnermail.io',
+  'emailondeck.com', 'mintemail.com', 'mytemp.email', 'tempmailo.com',
+]);
+
+const FAKE_NUMBERS = new Set([
+  '1234567890', '0123456789', '9876543210', '0987654321',
+  '1234512345', '9999999999', '0000000000',
+]);
+
+export function validateContact(contact) {
+  const val = String(contact || '').trim();
+  if (!val) return 'Please enter your WhatsApp number or email.';
+
+  if (val.includes('@')) {
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!emailRe.test(val)) return 'Please enter a valid email address.';
+    const domain = val.split('@')[1].toLowerCase();
+    if (TEMP_EMAIL_DOMAINS.has(domain)) {
+      return 'Temporary / disposable emails are not allowed. Please use a real email or WhatsApp.';
+    }
+    return null;
+  }
+
+  const digits = val.replace(/\D/g, '');
+  if (digits.length < 10 || digits.length > 15) {
+    return 'Please enter a valid 10-digit WhatsApp number (or email).';
+  }
+  const last10 = digits.slice(-10);
+  if (/^(\d)\1{9}$/.test(last10) || FAKE_NUMBERS.has(last10)) {
+    return 'Please enter a real WhatsApp number (test/fake numbers are not allowed).';
+  }
+  if (digits.length === 10 && /^[0-5]/.test(digits) && !val.startsWith('+')) {
+    return 'Please enter a valid mobile number with country code or a valid Indian 10-digit number.';
+  }
+  return null;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
@@ -27,17 +68,29 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'sessionId and message are required' });
     }
 
+    const cleanName = String(name || '').trim().slice(0, 80);
+    if (cleanName.length < 2 || !/[a-zA-Z]/.test(cleanName)) {
+      return res.status(400).json({ error: 'Please enter your valid name.' });
+    }
+
+    const cleanContact = String(contact || '').trim().slice(0, 100);
+    const contactErr = validateContact(cleanContact);
+    if (contactErr) {
+      return res.status(400).json({ error: contactErr });
+    }
+
+    const cleanMsg = String(message).trim().slice(0, 1500);
+    if (cleanMsg.length < 2) {
+      return res.status(400).json({ error: 'Please enter a short message.' });
+    }
+
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
     const chatId = process.env.TELEGRAM_CHAT_ID;
     if (!botToken || !chatId) {
       return res.status(500).json({ error: 'Telegram credentials not configured on server' });
     }
 
-    const cleanName = String(name || 'Visitor').slice(0, 80);
-    const cleanContact = String(contact || 'Not provided').slice(0, 100);
-    const cleanMsg = String(message).trim().slice(0, 1500);
     const ts = Date.now();
-
     const entry = {
       id: `${ts}_${Math.random().toString(36).slice(2, 7)}`,
       sender: 'visitor',
@@ -45,57 +98,35 @@ export default async function handler(req, res) {
       ts,
     };
 
-    // Save visitor message to Redis (if configured)
-    await redisCmd(['RPUSH', `nexa_chat:${sessionId}`, JSON.stringify(entry)]);
-    await redisCmd(['EXPIRE', `nexa_chat:${sessionId}`, String(CHAT_TTL_SECONDS)]);
-
-    // Forward to Sonu's Telegram
-    const tgText = [
-      `💬 *New Live Chat — Nexa Studio*`,
-      `👤 *Name:* ${escapeMd(cleanName)}`,
-      `📱 *Contact:* ${escapeMd(cleanContact)}`,
-      `🆔 *Session:* \`${sessionId}\``,
+    const tgPlainText = [
+      `💬 New Live Chat — ${cleanName}`,
+      `📱 ${cleanContact}`,
       ``,
-      `"${escapeMd(cleanMsg)}"`,
+      `"${cleanMsg}"`,
       ``,
-      `↩️ _Swipe\\-reply to this message to reply live on website\\!_`,
+      `↩️ Swipe-reply to this message to answer`,
     ].join('\n');
 
-    const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: tgText,
-        parse_mode: 'MarkdownV2',
-      }),
-    });
-    const tgJson = await tgRes.json();
-
-    if (!tgJson.ok) {
-      // Fallback plain text if MarkdownV2 fails on special chars
-      const fallbackRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+    // Run Redis save + Telegram send in parallel for minimum latency
+    const [, tgRes] = await Promise.all([
+      Promise.all([
+        redisCmd(['RPUSH', `nexa_chat:${sessionId}`, JSON.stringify(entry)]),
+        redisCmd(['EXPIRE', `nexa_chat:${sessionId}`, String(CHAT_TTL_SECONDS)]),
+      ]),
+      fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chat_id: chatId,
-          text: `💬 New Live Chat (Nexa Studio)\nName: ${cleanName}\nContact: ${cleanContact}\nSession: ${sessionId}\n\n"${cleanMsg}"\n\n↩️ Swipe-reply to this message to reply live on website!`,
+          text: tgPlainText,
         }),
-      });
-      const fallbackJson = await fallbackRes.json();
-      if (fallbackJson.ok && fallbackJson.result?.message_id) {
-        await redisCmd([
-          'SET',
-          `nexa_tgmsg:${fallbackJson.result.message_id}`,
-          sessionId,
-          'EX',
-          String(CHAT_TTL_SECONDS),
-        ]);
-      }
-    } else if (tgJson.result?.message_id) {
+      }).then((r) => r.json()),
+    ]);
+
+    if (tgRes.ok && tgRes.result?.message_id) {
       await redisCmd([
         'SET',
-        `nexa_tgmsg:${tgJson.result.message_id}`,
+        `nexa_tgmsg:${tgRes.result.message_id}`,
         sessionId,
         'EX',
         String(CHAT_TTL_SECONDS),
@@ -106,8 +137,4 @@ export default async function handler(req, res) {
   }
 
   return res.status(405).json({ error: 'Method not allowed' });
-}
-
-function escapeMd(str) {
-  return str.replace(/[_*[\]()~`>#+\-=|{}.!\\]/g, '\\$&');
 }
