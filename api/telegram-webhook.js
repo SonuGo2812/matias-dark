@@ -77,7 +77,16 @@ export default async function handler(req, res) {
         `↩️ Swipe-reply to any message from ${meta.name} to answer`,
       ].filter(Boolean).join('\n');
 
-      await sendTg(botToken, { chat_id: chatId, text: historyText });
+      const sentHist = await sendTg(botToken, { chat_id: chatId, text: historyText });
+      if (sentHist.ok && sentHist.result?.message_id) {
+        await redisCmd([
+          'SET',
+          `nexa_tgmsg:${sentHist.result.message_id}`,
+          sessionId,
+          'EX',
+          String(CHAT_TTL_SECONDS),
+        ]);
+      }
     }
 
     return res.status(200).json({ ok: true });
@@ -99,12 +108,27 @@ export default async function handler(req, res) {
   // 2a. "/bind" inside Forum Group to link group Chat ID automatically
   if (text === '/bind' || text.startsWith('/bind@')) {
     if (msg.chat?.type === 'supergroup' || msg.chat?.type === 'group') {
+      const chatInfo = botToken
+        ? await fetch(`https://api.telegram.org/bot${botToken}/getChat?chat_id=${msg.chat.id}`).then((r) => r.json())
+        : null;
+      const isForum = Boolean(chatInfo?.ok && chatInfo.result?.is_forum);
+
+      if (!isForum) {
+        if (botToken) {
+          await sendTg(botToken, {
+            chat_id: msg.chat.id,
+            text: `⚠️ Topics are NOT enabled on this group yet!\n\nPlease open Group Settings -> Edit -> Topics -> Turn ON "Enable Topics" -> Save, then send /bind again.`,
+          });
+        }
+        return res.status(200).json({ ok: true });
+      }
+
       await redisCmd(['SET', 'nexa_forum_chat_id', String(msg.chat.id)]);
       if (botToken) {
         await sendTg(botToken, {
           chat_id: msg.chat.id,
           ...(msg.message_thread_id ? { message_thread_id: msg.message_thread_id } : {}),
-          text: `✅ Nexa Studio Clients Group connected!\n\nEvery new website visitor will now get their own dedicated Topic here. Just open a client's topic and reply directly — no swipe-reply needed!`,
+          text: `✅ Nexa Studio Clients Forum Group connected!\n\nEvery new website visitor will now get their own dedicated Topic here. Just open a client's topic and reply directly — no swipe-reply needed!`,
         });
       }
     } else if (botToken) {
