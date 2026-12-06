@@ -55,6 +55,41 @@ async function getOrAssignTicketMeta(sessionId, name, contact) {
   return meta;
 }
 
+async function getOrCreateForumTopic(botToken, forumChatId, sessionId, meta) {
+  const existingThreadId = await redisCmd(['GET', `nexa_topic:${sessionId}`]);
+  if (existingThreadId) return Number(existingThreadId);
+
+  const topicTitle = `#${meta.ticket} • ${meta.name}`.slice(0, 120);
+  const res = await fetch(`https://api.telegram.org/bot${botToken}/createForumTopic`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: forumChatId,
+      name: topicTitle,
+    }),
+  }).then((r) => r.json());
+
+  if (res.ok && res.result?.message_thread_id) {
+    const threadId = res.result.message_thread_id;
+    await Promise.all([
+      redisCmd(['SET', `nexa_topic:${sessionId}`, String(threadId), 'EX', String(CHAT_TTL_SECONDS)]),
+      redisCmd(['SET', `nexa_thread:${threadId}`, sessionId, 'EX', String(CHAT_TTL_SECONDS)]),
+    ]);
+    // Post pinned client info header as first message in the topic
+    await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: forumChatId,
+        message_thread_id: threadId,
+        text: `👤 Client: ${meta.name}\n📱 Contact: ${meta.contact}\n🎫 Ticket: #${meta.ticket}\n\n💬 Reply directly in this topic — your message goes straight to ${meta.name} on nexastudio.live!`,
+      }),
+    });
+    return threadId;
+  }
+  return null;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
@@ -99,8 +134,8 @@ export default async function handler(req, res) {
     }
 
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId = process.env.TELEGRAM_CHAT_ID;
-    if (!botToken || !chatId) {
+    const dmChatId = process.env.TELEGRAM_CHAT_ID;
+    if (!botToken || !dmChatId) {
       return res.status(500).json({ error: 'Telegram credentials not configured on server' });
     }
 
@@ -113,9 +148,19 @@ export default async function handler(req, res) {
     };
 
     const isContactForm = source === 'contact_form';
-    const meta = isContactForm
-      ? { ticket: 'FORM', name: cleanName, contact: cleanContact }
-      : await getOrAssignTicketMeta(sessionId, cleanName, cleanContact);
+    const [meta, forumChatId] = await Promise.all([
+      isContactForm
+        ? Promise.resolve({ ticket: 'FORM', name: cleanName, contact: cleanContact })
+        : getOrAssignTicketMeta(sessionId, cleanName, cleanContact),
+      redisCmd(['GET', 'nexa_forum_chat_id']),
+    ]);
+
+    const targetChatId = forumChatId || process.env.TELEGRAM_FORUM_CHAT_ID || dmChatId;
+    let threadId = null;
+
+    if (forumChatId && !isContactForm) {
+      threadId = await getOrCreateForumTopic(botToken, targetChatId, sessionId, meta);
+    }
 
     const tgPlainText = isContactForm
       ? [
@@ -124,6 +169,8 @@ export default async function handler(req, res) {
           ``,
           `Client Message: "${cleanMsg}"`,
         ].join('\n')
+      : threadId
+      ? `🟩 ${meta.name}: ${cleanMsg}`
       : [
           `🟢 [#${meta.ticket} • ${meta.name}]`,
           `📱 Contact: ${meta.contact}`,
@@ -134,11 +181,13 @@ export default async function handler(req, res) {
         ].join('\n');
 
     const tgPayload = {
-      chat_id: chatId,
+      chat_id: targetChatId,
       text: tgPlainText,
     };
 
-    if (!isContactForm) {
+    if (threadId) {
+      tgPayload.message_thread_id = threadId;
+    } else if (!isContactForm) {
       tgPayload.reply_markup = {
         inline_keyboard: [
           [{ text: `📜 View History (#${meta.ticket} • ${meta.name})`, callback_data: `hist:${sessionId}` }],

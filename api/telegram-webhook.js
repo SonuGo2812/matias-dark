@@ -25,15 +25,15 @@ export default async function handler(req, res) {
 
   const update = req.body || {};
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  const allowedChatId = process.env.TELEGRAM_CHAT_ID;
+  const allowedUserId = process.env.TELEGRAM_CHAT_ID; // Sonu's user ID: 8630461264
 
-  // 1. Handle Inline Button Click: "📜 View History (#C01 • Name)"
+  // 1. Handle Inline Button Click (fallback for 1-on-1 DM mode)
   if (update.callback_query) {
     const cq = update.callback_query;
     const chatId = cq.message?.chat?.id;
     const data = cq.data || '';
 
-    if (allowedChatId && String(chatId) !== String(allowedChatId)) {
+    if (allowedUserId && String(cq.from?.id) !== String(allowedUserId)) {
       return res.status(200).json({ ok: true });
     }
 
@@ -83,31 +83,58 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true });
   }
 
-  // 2. Handle Sonu's Swipe-Reply Message
+  // 2. Handle Incoming Message from Sonu
   const msg = update.message;
-  if (!msg || !msg.text) {
+  if (!msg || !msg.text || msg.from?.is_bot) {
     return res.status(200).json({ ok: true });
   }
 
-  if (allowedChatId && String(msg.chat?.id) !== String(allowedChatId)) {
+  // Only allow Sonu's Telegram user ID
+  if (allowedUserId && String(msg.from?.id) !== String(allowedUserId)) {
     return res.status(200).json({ ok: true });
   }
 
-  let sessionId = null;
-  if (msg.reply_to_message?.message_id) {
-    sessionId = await redisCmd(['GET', `nexa_tgmsg:${msg.reply_to_message.message_id}`]);
-    if (!sessionId && msg.reply_to_message.text) {
-      const m = msg.reply_to_message.text.match(/Session:\s*(sess_[a-zA-Z0-9_]+)/);
-      if (m) sessionId = m[1];
+  const text = msg.text.trim();
+
+  // 2a. "/bind" inside Forum Group to link group Chat ID automatically
+  if (text === '/bind' || text.startsWith('/bind@')) {
+    if (msg.chat?.type === 'supergroup' || msg.chat?.type === 'group') {
+      await redisCmd(['SET', 'nexa_forum_chat_id', String(msg.chat.id)]);
+      if (botToken) {
+        await sendTg(botToken, {
+          chat_id: msg.chat.id,
+          ...(msg.message_thread_id ? { message_thread_id: msg.message_thread_id } : {}),
+          text: `✅ Nexa Studio Clients Group connected!\n\nEvery new website visitor will now get their own dedicated Topic here. Just open a client's topic and reply directly — no swipe-reply needed!`,
+        });
+      }
+    } else if (botToken) {
+      await sendTg(botToken, {
+        chat_id: msg.chat.id,
+        text: '⚠️ Please run /bind inside your "Nexa Studio Clients" Forum Group (not in private DM).',
+      });
     }
+    return res.status(200).json({ ok: true });
+  }
+
+  // 2b. Resolve sessionId: Forum Topic (message_thread_id) OR Swipe-Reply (reply_to_message)
+  let sessionId = null;
+  const isForumReply = Boolean(msg.message_thread_id);
+
+  if (msg.message_thread_id) {
+    sessionId = await redisCmd(['GET', `nexa_thread:${msg.message_thread_id}`]);
+  }
+
+  if (!sessionId && msg.reply_to_message?.message_id) {
+    sessionId = await redisCmd(['GET', `nexa_tgmsg:${msg.reply_to_message.message_id}`]);
   }
 
   if (!sessionId) {
-    if (botToken && msg.chat?.id) {
+    // Ignore casual messages in General topic of forum group; warn only in private DM
+    if (msg.chat?.type === 'private' && botToken) {
       await sendTg(botToken, {
         chat_id: msg.chat.id,
         reply_to_message_id: msg.message_id,
-        text: '⚠️ Please swipe-reply directly to a client message so it goes to the right person.',
+        text: '⚠️ Please swipe-reply directly to a client message (or reply inside their Topic in Nexa Studio Clients group).',
       });
     }
     return res.status(200).json({ ok: true });
@@ -116,7 +143,7 @@ export default async function handler(req, res) {
   const replyEntry = {
     id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     sender: 'sonu',
-    text: msg.text.trim(),
+    text,
     ts: Date.now(),
   };
 
@@ -126,7 +153,8 @@ export default async function handler(req, res) {
     redisCmd(['EXPIRE', `nexa_chat:${sessionId}`, String(CHAT_TTL_SECONDS)]),
   ]);
 
-  if (botToken && msg.chat?.id) {
+  // In Forum Topic mode, keep the thread clean (use subtle reaction or skip noisy bot reply); in DM mode confirm
+  if (botToken && !isForumReply) {
     await sendTg(botToken, {
       chat_id: msg.chat.id,
       reply_to_message_id: msg.message_id,
