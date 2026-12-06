@@ -101,13 +101,28 @@ const NexaChatBridge = () => {
     if (mode === "live") {
       if (cpBox) cpBox.style.setProperty("display", "none", "important");
       if (cpWrap) cpWrap.style.setProperty("display", "none", "important");
-    } else if (mode === "ai") {
-      if (cpBox) cpBox.style.removeProperty("display");
-      if (cpWrap) cpWrap.style.removeProperty("display");
     } else {
+      if (cpBox) cpBox.style.removeProperty("display");
       if (cpWrap) cpWrap.style.removeProperty("display");
     }
   }, [mode]);
+
+  // Listen for global "open AI" triggers from Header / Banner buttons
+  useEffect(() => {
+    const handleGlobalOpenAi = () => {
+      const cpBox = document.getElementById("cp-s-box");
+      const cpWrap = document.getElementById("cp-s-wrap");
+      const cpBtn = document.getElementById("cp-s-robot-btn");
+      if (cpBox) cpBox.style.removeProperty("display");
+      if (cpWrap) cpWrap.style.removeProperty("display");
+      if (cpBtn && (!cpBox || !cpBox.classList.contains("open"))) {
+        cpBtn.click();
+      }
+      setMode("ai");
+    };
+    window.addEventListener("nexa:open-ai", handleGlobalOpenAi);
+    return () => window.removeEventListener("nexa:open-ai", handleGlobalOpenAi);
+  }, []);
 
   // Poll messages when Live Chat is open & started
   useEffect(() => {
@@ -146,8 +161,10 @@ const NexaChatBridge = () => {
 
   const openAiMode = () => {
     const cpBox = document.getElementById("cp-s-box");
+    const cpWrap = document.getElementById("cp-s-wrap");
     const cpBtn = document.getElementById("cp-s-robot-btn");
     if (cpBox) cpBox.style.removeProperty("display");
+    if (cpWrap) cpWrap.style.removeProperty("display");
     if (cpBtn && (!cpBox || !cpBox.classList.contains("open"))) {
       cpBtn.click();
     }
@@ -161,6 +178,9 @@ const NexaChatBridge = () => {
   const closeAll = () => {
     const cpClose = document.getElementById("cp-s-close");
     const cpBox = document.getElementById("cp-s-box");
+    const cpWrap = document.getElementById("cp-s-wrap");
+    if (cpBox) cpBox.style.removeProperty("display");
+    if (cpWrap) cpWrap.style.removeProperty("display");
     if (cpBox && cpBox.classList.contains("open") && cpClose) {
       cpClose.click();
     }

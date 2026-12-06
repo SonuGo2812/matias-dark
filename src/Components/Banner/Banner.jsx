@@ -53,8 +53,7 @@ const Banner = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    const btn = document.getElementById("cp-s-robot-btn") || document.getElementById("cp-s-expand-btn");
-                    if (btn) btn.click();
+                    window.dispatchEvent(new Event("nexa:open-ai"));
                   }}
                   className="banner__ai-trigger d-inline-flex align-items-center gap-2"
                   title="Ask 24/7 Virtual Assistant"
