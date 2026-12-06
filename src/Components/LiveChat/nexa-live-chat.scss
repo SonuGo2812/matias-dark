@@ -338,16 +338,32 @@
 
 @media (max-width: 600px) {
   .nexa-mode-pill-bar {
-    right: 12px;
-    width: calc(100vw - 24px);
-    bottom: calc(74vh + 12px);
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    width: 100%;
+    height: 52px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    border-bottom: 1px solid rgba(201, 243, 29, 0.35);
+    z-index: 2147483647;
   }
 
   .nexa-live-window {
-    right: 12px;
-    bottom: 12px;
-    width: calc(100vw - 24px);
-    height: 74vh;
+    top: 52px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: calc(100dvh - 52px);
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    z-index: 2147483646;
   }
 
   .nexa-live-launcher-pill {

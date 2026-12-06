@@ -529,7 +529,15 @@
 
   /* Mobile fullscreen refinements */
   @media (max-width: 600px) {
-    .cp-saas-box {
+    .cp-saas-box,
+    #cp-s-box.cp-saas-box.open {
+      top: 52px !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 100% !important;
+      height: calc(100dvh - 52px) !important;
+      max-height: calc(100dvh - 52px) !important;
       border: none !important;
       border-radius: 0 !important;
     }
