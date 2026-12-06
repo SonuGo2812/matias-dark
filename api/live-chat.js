@@ -55,10 +55,7 @@ async function getOrAssignTicketMeta(sessionId, name, contact) {
   return meta;
 }
 
-async function getOrCreateForumTopic(botToken, forumChatId, sessionId, meta) {
-  const existingThreadId = await redisCmd(['GET', `nexa_topic:${sessionId}`]);
-  if (existingThreadId) return Number(existingThreadId);
-
+async function createForumTopicFast(botToken, forumChatId, sessionId, meta) {
   const topicTitle = `#${meta.ticket} • ${meta.name}`.slice(0, 120);
   const res = await fetch(`https://api.telegram.org/bot${botToken}/createForumTopic`, {
     method: 'POST',
@@ -71,20 +68,11 @@ async function getOrCreateForumTopic(botToken, forumChatId, sessionId, meta) {
 
   if (res.ok && res.result?.message_thread_id) {
     const threadId = res.result.message_thread_id;
+    // Save thread mapping in background while returning threadId immediately
     await Promise.all([
       redisCmd(['SET', `nexa_topic:${sessionId}`, String(threadId), 'EX', String(CHAT_TTL_SECONDS)]),
       redisCmd(['SET', `nexa_thread:${threadId}`, sessionId, 'EX', String(CHAT_TTL_SECONDS)]),
     ]);
-    // Post pinned client info header as first message in the topic
-    await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: forumChatId,
-        message_thread_id: threadId,
-        text: `👤 Client: ${meta.name}\n📱 Contact: ${meta.contact}\n🎫 Ticket: #${meta.ticket}\n\n💬 Reply directly in this topic — your message goes straight to ${meta.name} on nexastudio.live!`,
-      }),
-    });
     return threadId;
   }
   return null;
@@ -148,18 +136,21 @@ export default async function handler(req, res) {
     };
 
     const isContactForm = source === 'contact_form';
-    const [meta, forumChatId] = await Promise.all([
+    const [meta, forumChatId, existingTopicId] = await Promise.all([
       isContactForm
         ? Promise.resolve({ ticket: 'FORM', name: cleanName, contact: cleanContact })
         : getOrAssignTicketMeta(sessionId, cleanName, cleanContact),
       redisCmd(['GET', 'nexa_forum_chat_id']),
+      isContactForm ? Promise.resolve(null) : redisCmd(['GET', `nexa_topic:${sessionId}`]),
     ]);
 
     const targetChatId = forumChatId || process.env.TELEGRAM_FORUM_CHAT_ID || dmChatId;
-    let threadId = null;
+    let threadId = existingTopicId ? Number(existingTopicId) : null;
+    let isNewTopic = false;
 
-    if (forumChatId && !isContactForm) {
-      threadId = await getOrCreateForumTopic(botToken, targetChatId, sessionId, meta);
+    if (forumChatId && !isContactForm && !threadId) {
+      threadId = await createForumTopicFast(botToken, targetChatId, sessionId, meta);
+      isNewTopic = Boolean(threadId);
     }
 
     const tgPlainText = isContactForm
@@ -170,7 +161,9 @@ export default async function handler(req, res) {
           `Client Message: "${cleanMsg}"`,
         ].join('\n')
       : threadId
-      ? `🟩 ${meta.name}: ${cleanMsg}`
+      ? isNewTopic
+        ? `👤 ${meta.name} | 📱 ${meta.contact}\n\n🟩 ${meta.name}: ${cleanMsg}`
+        : `🟩 ${meta.name}: ${cleanMsg}`
       : [
           `🟢 [#${meta.ticket} • ${meta.name}]`,
           `📱 Contact: ${meta.contact}`,
