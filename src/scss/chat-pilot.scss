@@ -536,8 +536,9 @@
       right: 0 !important;
       bottom: 0 !important;
       width: 100% !important;
-      height: calc(100dvh - 52px) !important;
-      max-height: calc(100dvh - 52px) !important;
+      height: auto !important;
+      max-height: none !important;
+      z-index: 2147483646 !important;
       border: none !important;
       border-radius: 0 !important;
     }
