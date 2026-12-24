@@ -94,51 +94,20 @@ const NexaChatBridge = () => {
     return () => clearInterval(interval);
   }, [mode]);
 
-  // Toggle Chat Pilot visibility & mobile offset below switcher bar synchronously before paint
+  // Sync body class for CSS-driven visibility (keeps #cp-s-box laid out with zero reflow/flicker)
   useLayoutEffect(() => {
-    const syncMobileLayout = () => {
-      const cpBox = document.getElementById("cp-s-box");
-      const cpWrap = document.getElementById("cp-s-wrap");
-      if (cpBox) {
-        if (window.innerWidth <= 600) {
-          cpBox.style.setProperty("transition", "none", "important");
-          cpBox.style.setProperty("animation", "none", "important");
-          cpBox.style.setProperty("transform", "none", "important");
-          cpBox.style.setProperty("top", "52px", "important");
-          cpBox.style.setProperty("bottom", "0", "important");
-          cpBox.style.setProperty("height", "calc(100% - 52px)", "important");
-        } else {
-          cpBox.style.removeProperty("transition");
-          cpBox.style.removeProperty("animation");
-          cpBox.style.removeProperty("transform");
-          cpBox.style.removeProperty("top");
-          cpBox.style.removeProperty("bottom");
-          cpBox.style.removeProperty("height");
-        }
-      }
-
-      if (mode === "live") {
-        if (cpBox) cpBox.style.setProperty("display", "none", "important");
-        if (cpWrap) cpWrap.style.setProperty("display", "none", "important");
-      } else {
-        if (cpBox) cpBox.style.removeProperty("display");
-        if (cpWrap) cpWrap.style.removeProperty("display");
-      }
+    document.body.classList.toggle("nexa-mode-live", mode === "live");
+    return () => {
+      document.body.classList.remove("nexa-mode-live");
     };
-
-    syncMobileLayout();
-    window.addEventListener("resize", syncMobileLayout);
-    return () => window.removeEventListener("resize", syncMobileLayout);
   }, [mode]);
 
   // Listen for global "open AI" triggers from Header / Banner buttons
   useEffect(() => {
     const handleGlobalOpenAi = () => {
+      document.body.classList.remove("nexa-mode-live");
       const cpBox = document.getElementById("cp-s-box");
-      const cpWrap = document.getElementById("cp-s-wrap");
       const cpBtn = document.getElementById("cp-s-robot-btn");
-      if (cpBox) cpBox.style.removeProperty("display");
-      if (cpWrap) cpWrap.style.removeProperty("display");
       if (cpBtn && (!cpBox || !cpBox.classList.contains("open"))) {
         cpBtn.click();
       }
@@ -185,34 +154,23 @@ const NexaChatBridge = () => {
 
   const openAiMode = () => {
     const cpBox = document.getElementById("cp-s-box");
-    const cpWrap = document.getElementById("cp-s-wrap");
     const cpBtn = document.getElementById("cp-s-robot-btn");
-    if (cpBox && window.innerWidth <= 600) {
-      cpBox.style.setProperty("transition", "none", "important");
-      cpBox.style.setProperty("animation", "none", "important");
-      cpBox.style.setProperty("transform", "none", "important");
-      cpBox.style.setProperty("top", "52px", "important");
-      cpBox.style.setProperty("bottom", "0", "important");
-      cpBox.style.setProperty("height", "calc(100% - 52px)", "important");
-    }
-    if (cpBox) cpBox.style.removeProperty("display");
-    if (cpWrap) cpWrap.style.removeProperty("display");
     if (cpBtn && (!cpBox || !cpBox.classList.contains("open"))) {
       cpBtn.click();
     }
+    document.body.classList.remove("nexa-mode-live");
     setMode("ai");
   };
 
   const openLiveMode = () => {
+    document.body.classList.add("nexa-mode-live");
     setMode("live");
   };
 
   const closeAll = () => {
+    document.body.classList.remove("nexa-mode-live");
     const cpClose = document.getElementById("cp-s-close");
     const cpBox = document.getElementById("cp-s-box");
-    const cpWrap = document.getElementById("cp-s-wrap");
-    if (cpBox) cpBox.style.removeProperty("display");
-    if (cpWrap) cpWrap.style.removeProperty("display");
     if (cpBox && cpBox.classList.contains("open") && cpClose) {
       cpClose.click();
     }

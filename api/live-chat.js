@@ -102,7 +102,10 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    const { sessionId, name, email, contact, message, source } = req.body || {};
+    const { sessionId, name, email, contact, message, source, botcheck } = req.body || {};
+    if (botcheck) {
+      return res.status(200).json({ ok: true });
+    }
     if (!sessionId || !message || typeof message !== 'string') {
       return res.status(400).json({ error: 'sessionId and message are required' });
     }

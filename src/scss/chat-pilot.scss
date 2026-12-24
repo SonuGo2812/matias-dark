@@ -548,12 +548,14 @@
         html body #cp-s-box.cp-saas-box.open,
         html body #cp-saas-root .cp-saas-box,
         html body #cp-saas-root #cp-s-box.cp-saas-box.open {
-          top: 52px !important;
+          /* Reserve 52px via padding so embed.js updateMobileViewport() (top: 0px !important)
+             never hides the header/close button or flashes down on tab switch */
+          padding-top: 52px !important;
+          box-sizing: border-box !important;
           left: 0 !important;
           right: 0 !important;
-          bottom: 0 !important;
           width: 100% !important;
-          height: calc(100% - 52px) !important;
+          background: #141410 !important;
           max-height: none !important;
           z-index: 2147483646 !important;
           border: none !important;
@@ -561,6 +563,9 @@
           transition: none !important;
           animation: none !important;
           transform: none !important;
+        }
+        html body #cp-s-box #cp-s-close {
+          transition: none !important;
         }
       }
     .cp-saas-hdr {
@@ -573,6 +578,23 @@
       padding-bottom: max(14px, env(safe-area-inset-bottom, 14px)) !important;
     }
   }
+}
+
+/* Keep Chat Pilot mounted & laid out behind Live Chat (zero display:none reflow flicker) */
+html body.nexa-mode-live #cp-s-box,
+html body.nexa-mode-live #cp-s-box.cp-saas-box,
+html body.nexa-mode-live #cp-s-box.cp-saas-box.open,
+html body.nexa-mode-live #cp-saas-root #cp-s-box.cp-saas-box.open {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  z-index: 2147483645 !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+html body.nexa-mode-live #cp-s-wrap {
+  display: none !important;
 }
 
 /* -------------------------------------------------------------------------

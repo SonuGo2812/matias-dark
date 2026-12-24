@@ -16,6 +16,19 @@ const Form = ({ isColTwo }) => {
 
     const form = event.currentTarget;
     const formData = new FormData(form);
+    const botcheck = Boolean(formData.get("botcheck"));
+
+    // Silently drop honeypot bot submissions without pinging Web3Forms or Telegram
+    if (botcheck) {
+      setStatus({
+        type: "success",
+        message: "Message sent successfully. I will get back to you soon.",
+      });
+      form.reset();
+      setIsSubmitting(false);
+      return;
+    }
+
     formData.append("access_key", WEB3FORMS_ACCESS_KEY);
     formData.append(
       "subject",
@@ -41,6 +54,7 @@ const Form = ({ isColTwo }) => {
             contact: email,
             message,
             source: "contact_form",
+            botcheck,
           }),
         }),
       ]);
