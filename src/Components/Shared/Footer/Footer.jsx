@@ -71,7 +71,7 @@ const Footer = () => {
         <div className="container">
           <div className="copyright">
             <p className="white">
-              Copyright 2026{" "}
+              Copyright {new Date().getFullYear()}{" "}
               <Link to={"/"} className="base">
                 Sonu Goswami.
               </Link>{" "}
