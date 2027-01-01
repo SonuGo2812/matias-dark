@@ -7,7 +7,7 @@ export const pageMeta = {
   "/": {
     title: "Sonu Goswami | Website Developer in Jodhpur - Nexa Studio",
     description:
-      "Sonu Goswami is a website developer in Jodhpur, Rajasthan, building fast, responsive WordPress, Shopify and custom websites for businesses in India and worldwide.",
+      "Sonu Goswami is a website developer in Jodhpur, Rajasthan, building WordPress, Shopify and custom websites, and the custom tools businesses need to run on them.",
   },
   "/portfolio": {
     title: "Portfolio & Client Projects | Sonu Goswami - Nexa Studio Jodhpur",

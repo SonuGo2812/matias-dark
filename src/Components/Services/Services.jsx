@@ -11,24 +11,30 @@ const serviceList = [
   },
   {
     id: "02",
+    heading: "Custom Business Tools",
+    subHeading: "Built Around Your Work",
+    para: "Booking forms, quote calculators, WhatsApp and Telegram alerts, AI chat assistants and dashboards, built for the way your business already works.",
+  },
+  {
+    id: "03",
     heading: "WordPress & CMS Development",
     subHeading: "Scalable CMS",
     para: "Custom WordPress websites, Elementor & Divi builds, service pages, and easy-to-manage CMS structures for growing businesses.",
   },
   {
-    id: "03",
+    id: "04",
     heading: "eCommerce & Shopify Stores",
     subHeading: "Online Retail",
     para: "High-converting Shopify and WooCommerce online stores with custom product layouts, seamless payment gateways, and fast checkout flows.",
   },
   {
-    id: "04",
+    id: "05",
     heading: "Modern UI/UX Design",
     subHeading: "User Interfaces",
     para: "Clean, responsive, mobile-first website designs that turn visitors into customers through engaging visual journeys and intuitive navigation.",
   },
   {
-    id: "05",
+    id: "06",
     heading: "Fast Performance Solutions & SEO",
     subHeading: "Speed & Visibility",
     para: "Core Web Vitals optimization, clean on-page technical SEO structure, caching configurations, and rapid load times for maximum search visibility.",
@@ -43,7 +49,7 @@ const Services = ({ isHeading }) => {
       <div className="container">
         {isHeading && (
           <Title
-            mainTitle="Best Web Development & Design Agency Solutions"
+            mainTitle="Websites And Custom Tools For Your Business"
             sortTitle="Services That I Provide"
           />
         )}

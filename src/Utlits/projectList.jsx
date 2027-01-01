@@ -2,6 +2,7 @@ import almostKoachHome from "../assets/img/project/almostkoach-home.webp";
 import drShikhaHome from "../assets/img/project/drshikha-home.webp";
 import futuraHome from "../assets/img/project/futurausa-home.webp";
 import growbizonHome from "../assets/img/project/growbizon-home.webp";
+import matrutvaHome from "../assets/img/project/matrutvafertility-home.webp";
 import ynsculptHome from "../assets/img/project/ynsculpt-home.webp";
 
 export const projectList = [
@@ -34,6 +35,15 @@ export const projectList = [
     showOnHome: true,
   },
   {
+    id: 7,
+    image: matrutvaHome,
+    heading: "Matrutva Fertility",
+    subHeading: "Fertility Clinic Website & SEO",
+    projectUrl: "https://matrutvafertility.com/",
+    category: ["custom", "all"],
+    showOnHome: true,
+  },
+  {
     id: 5,
     image: almostKoachHome,
     heading: "Almost Koach",
@@ -45,8 +55,8 @@ export const projectList = [
   {
     id: 6,
     image: drShikhaHome,
-    heading: "Matrutva Fertility & IVF",
-    subHeading: "Fertility Clinic Website",
+    heading: "Dr. Shikha Tandon",
+    subHeading: "IVF Consultation Landing Page",
     projectUrl: "https://drshikhatandon.in/",
     category: ["wordpress", "all"],
     showOnHome: true,
@@ -59,6 +69,7 @@ export const imagesList = [
   futuraHome,
   growbizonHome,
   ynsculptHome,
+  matrutvaHome,
   almostKoachHome,
   drShikhaHome,
 ];

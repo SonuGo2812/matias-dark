@@ -23,7 +23,7 @@ const Banner = () => {
                   Available for website projects
                 </span>
                 <span className="d-flex gap-4 align-items-center">
-                  Jodhpur & India — Web Development Studio
+                  India & Worldwide — Web Development Studio
                   <i className="bi bi-arrow-up-right"></i>
                 </span>
               </HashLink>
@@ -33,6 +33,10 @@ const Banner = () => {
                   Developer
                 </span>
               </h1>
+              <p className="banner__offer">
+                I build websites, and the custom tools your business needs to
+                run on them.
+              </p>
               <div className="banner__actions">
                 <HashLink
                   smooth

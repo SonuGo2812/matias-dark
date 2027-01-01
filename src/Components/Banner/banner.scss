@@ -231,6 +231,33 @@
         width: min(48vw, 175px);
     }
 }
+// Tighter on desktop, so the buttons stay on the first screen with the offer line
+.banner__content{
+    @media (min-width: 992px){
+        padding-top: 100px;
+        .bn__currently{
+            margin-bottom: 32px;
+        }
+        h1{
+            margin-bottom: 22px;
+        }
+    }
+}
+.banner__content .banner__offer{
+    max-width: 530px;
+    margin: 0 0 28px;
+    font-size: 22px;
+    line-height: 1.5;
+    color: var(--white);
+
+    @include breakpoint(max-xl){
+        font-size: 20px;
+    }
+    @include breakpoint(max-md){
+        margin-bottom: 24px;
+        font-size: 16px;
+    }
+}
 .banner__leftinfo{
     // Its rotated, mostly empty box lies over the hero buttons
     pointer-events: none;
