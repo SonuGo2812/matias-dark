@@ -15,6 +15,28 @@ const FAKE_NUMBERS = new Set([
   '1234512345', '9999999999', '0000000000',
 ]);
 
+const SESSION_RE = /^[a-zA-Z0-9_-]{4,80}$/;
+const RATE_LIMIT = 20;
+const RATE_WINDOW_SECONDS = 600;
+
+// A Redis problem must never block a real visitor, so errors count as "allowed"
+async function isRateLimited(req) {
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  if (!ip) return false;
+  try {
+    const key = `nexa_rl:${ip}`;
+    const count = await redisCmd(['INCR', key]);
+    if (count === null) return false;
+    // TTL check repairs a key whose EXPIRE once failed (it would block forever)
+    if (count === 1 || (await redisCmd(['TTL', key])) < 0) {
+      await redisCmd(['EXPIRE', key, String(RATE_WINDOW_SECONDS)]);
+    }
+    return count > RATE_LIMIT;
+  } catch {
+    return false;
+  }
+}
+
 export function validateEmail(email) {
   const val = String(email || '').trim().toLowerCase();
   if (!val) return 'Please enter your email address.';
@@ -85,8 +107,8 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     const { sessionId } = req.query || {};
-    if (!sessionId || typeof sessionId !== 'string') {
-      return res.status(400).json({ error: 'Missing sessionId' });
+    if (typeof sessionId !== 'string' || !SESSION_RE.test(sessionId)) {
+      return res.status(400).json({ error: 'Invalid sessionId' });
     }
     const raw = await redisCmd(['LRANGE', `nexa_chat:${sessionId}`, '0', '100']);
     const messages = Array.isArray(raw)
@@ -108,6 +130,13 @@ export default async function handler(req, res) {
     }
     if (!sessionId || !message || typeof message !== 'string') {
       return res.status(400).json({ error: 'sessionId and message are required' });
+    }
+
+    if (typeof sessionId !== 'string' || !SESSION_RE.test(sessionId)) {
+      return res.status(400).json({ error: 'Invalid sessionId' });
+    }
+    if (await isRateLimited(req)) {
+      return res.status(429).json({ error: 'Too many messages. Please wait a few minutes and try again.' });
     }
 
     const cleanName = String(name || '').trim().slice(0, 80);

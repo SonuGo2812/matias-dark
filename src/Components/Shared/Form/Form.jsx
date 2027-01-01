@@ -104,16 +104,17 @@ const Form = ({ isColTwo }) => {
           autoComplete="off"
         />
         <div className={` ${isColTwo ? "col-lg-6" : "col-lg-12"}`}>
-          <input type="text" name="name" placeholder="Name" required />
+          <input type="text" name="name" placeholder="Name" aria-label="Name" required />
         </div>
         <div className={` ${isColTwo ? "col-lg-6" : "col-lg-12"}`}>
-          <input type="email" name="email" placeholder="Email" required />
+          <input type="email" name="email" placeholder="Email" aria-label="Email" required />
         </div>
         <div className="col-lg-12">
           <textarea
             name="message"
             rows="5"
             placeholder="Write Message"
+            aria-label="Message"
             required
           ></textarea>
         </div>

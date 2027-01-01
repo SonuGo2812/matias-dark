@@ -9,7 +9,7 @@ export const serviceLabels = [
 
 export const statsLabels = [
   "100+ Projects Completed",
-  "100+ Client Satisfied",
+  "100+ Clients Satisfied",
 ];
 
 export { marqueeStar };

@@ -121,7 +121,7 @@ const Header = () => {
 
             {/* Cart Trigger */}
             <button
-              className="nav__cart-btn"
+              className={`nav__cart-btn ${cartCount === 0 ? "nav__cart-btn--empty" : ""}`}
               onClick={() => setIsCartOpen(true)}
               title="View Cart"
               aria-label="View Cart"
@@ -139,20 +139,26 @@ const Header = () => {
                 <ArrowRight className="fz-20" />
               </span>
             </Link>
-            <div
+            <button
+              type="button"
               onClick={handleHeaderToggle}
-              className={`header-bar d-lg-none ${menuActive ? "active" : ""}`}
+              className={`header-bar ${menuActive ? "active" : ""}`}
+              aria-label={menuActive ? "Close menu" : "Open menu"}
+              aria-expanded={menuActive}
             >
               <span></span>
               <span></span>
               <span></span>
-            </div>
-            <div
+            </button>
+            <button
+              type="button"
               onClick={() => setIsSidebarActive(true)}
               className="remove__click"
+              aria-label="Open side panel"
+              aria-expanded={isSidebarActive}
             >
               <List className="icon" />
-            </div>
+            </button>
           </div>
         </div>
       </div>

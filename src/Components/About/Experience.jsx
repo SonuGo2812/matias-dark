@@ -48,9 +48,9 @@ const Experience = ({ isTabActive }) => {
                   <span className="expri__date fz-18 fw-500 base">In 2026</span>
                   <div className="expri__cont">
                     <h4 className="mb-15 text-white">Frontend Developer</h4>
-                    <p className="fz-18 pra d-block">Learning React Development</p>
+                    <p className="fz-18 pra d-block">React and Modern Frontend</p>
                     <p className="fz-16 pra d-block">
-                      Learning React and modern frontend workflows for flexible,
+                      Working with React and modern frontend workflows for flexible,
                       interactive, and custom web experiences.
                     </p>
                   </div>

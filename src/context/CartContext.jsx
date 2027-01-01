@@ -2,10 +2,18 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 
 const CartContext = createContext();
 
+// v2: items carry their billing period
+const CART_KEY = "nexastudio_cart_v2";
+
+const sumFor = (cart, billing) =>
+  cart
+    .filter((item) => item.billing === billing)
+    .reduce((total, item) => total + item.price * item.quantity, 0);
+
 export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState(() => {
     try {
-      const saved = localStorage.getItem("nexastudio_cart");
+      const saved = localStorage.getItem(CART_KEY);
       return saved ? JSON.parse(saved) : [];
     } catch (e) {
       return [];
@@ -16,15 +24,22 @@ export const CartProvider = ({ children }) => {
 
   useEffect(() => {
     try {
-      localStorage.setItem("nexastudio_cart", JSON.stringify(cart));
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
     } catch (e) {
       console.error("Failed to save cart to localStorage", e);
     }
   }, [cart]);
 
+  // Lets the styles hide the chat widgets while the cart covers the page
+  useEffect(() => {
+    document.body.classList.toggle("nexa-cart-open", isCartOpen);
+    return () => document.body.classList.remove("nexa-cart-open");
+  }, [isCartOpen]);
+
   const addToCart = (tool, tier) => {
     const selectedTier = tier || tool.licenseTiers[0];
-    const cartItemId = `${tool.id}-${selectedTier.id}`;
+    const billing = selectedTier.billing || "monthly";
+    const cartItemId = `${tool.id}-${selectedTier.id}-${billing}`;
 
     setCart((prevCart) => {
       const existingItem = prevCart.find((item) => item.cartItemId === cartItemId);
@@ -41,7 +56,8 @@ export const CartProvider = ({ children }) => {
             cartItemId,
             toolId: tool.id,
             name: tool.name,
-            tierName: selectedTier.name,
+            tierName: selectedTier.tierName || selectedTier.name,
+            billing,
             tierId: selectedTier.id,
             price: selectedTier.price,
             originalPrice: selectedTier.originalPrice,
@@ -76,7 +92,8 @@ export const CartProvider = ({ children }) => {
   };
 
   const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
-  const cartTotal = cart.reduce((total, item) => total + item.price * item.quantity, 0);
+  const monthlyTotal = sumFor(cart, "monthly");
+  const yearlyTotal = sumFor(cart, "yearly");
 
   return (
     <CartContext.Provider
@@ -89,7 +106,8 @@ export const CartProvider = ({ children }) => {
         updateQuantity,
         clearCart,
         cartCount,
-        cartTotal,
+        monthlyTotal,
+        yearlyTotal,
       }}
     >
       {children}

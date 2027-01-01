@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { StarFill, CheckCircleFill, BagPlus, ArrowRight } from "react-bootstrap-icons";
+import { CheckCircleFill, BagPlus, ArrowRight } from "react-bootstrap-icons";
 import { useCart } from "../../context/CartContext";
 
 const ToolCard = ({ tool }) => {
@@ -19,17 +19,6 @@ const ToolCard = ({ tool }) => {
       </div>
 
       <div className="tool__content">
-        <div className="tool__rating">
-          <StarFill />
-          <StarFill />
-          <StarFill />
-          <StarFill />
-          <StarFill />
-          <span>
-            {tool.rating} ({tool.reviewsCount} reviews)
-          </span>
-        </div>
-
         <h3 className="tool__title">
           <Link to={`/tools/${tool.slug}`}>{tool.name}</Link>
         </h3>

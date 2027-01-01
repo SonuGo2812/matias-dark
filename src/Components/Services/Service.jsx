@@ -12,10 +12,10 @@ const Service = ({ heading, subHeading, para, id }) => {
         <div className="serial__adjust">
           <span> {id} </span>
           <div className="cont">
-            <h5>{subHeading}</h5>
             <h3>
               <Link to={"/contact"}> {heading} </Link>
             </h3>
+            <p className="service__sub">{subHeading}</p>
           </div>
         </div>
         <p className="pra">{para}</p>

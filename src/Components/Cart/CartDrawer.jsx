@@ -2,6 +2,12 @@ import React from "react";
 import { XLg, Trash, Plus, Dash, Bag, Whatsapp, EnvelopeCheck } from "react-bootstrap-icons";
 import { useCart } from "../../context/CartContext";
 import { Link } from "react-router-dom";
+import {
+  formatPrice,
+  openGmail,
+  openWhatsApp,
+  periodLabel,
+} from "../../Utlits/orderLinks";
 
 const CartDrawer = () => {
   const {
@@ -10,51 +16,68 @@ const CartDrawer = () => {
     setIsCartOpen,
     removeFromCart,
     updateQuantity,
-    clearCart,
     cartCount,
-    cartTotal,
+    monthlyTotal,
+    yearlyTotal,
   } = useCart();
+
+  // Monthly and yearly amounts are never added together
+  const totals = [
+    { billing: "monthly", amount: monthlyTotal },
+    { billing: "yearly", amount: yearlyTotal },
+  ].filter(({ amount }) => amount > 0);
+
+  const totalText = totals
+    .map(({ billing, amount }) => `${formatPrice(amount)} ${periodLabel(billing)}`)
+    .join(" + ");
 
   const handleWhatsAppCheckout = () => {
     if (cart.length === 0) return;
 
-    let message = `*New Tool Subscription Order from Nexa Studio Website*%0A%0A`;
-    cart.forEach((item, index) => {
-      message += `${index + 1}. *${item.name}*%0A   - Plan: ${item.tierName}%0A   - Price: ₹${item.price} / month%0A   - Qty: ${item.quantity}%0A%0A`;
-    });
-    message += `*Total Amount:* ₹${cartTotal} / month%0A%0A*Please share payment link / license key instructions.*`;
+    const lines = cart.map(
+      (item, index) =>
+        `${index + 1}. *${item.name}*\n   - Plan: ${item.tierName}\n   - Price: ${formatPrice(item.price)} ${periodLabel(item.billing)}\n   - Qty: ${item.quantity}\n`
+    );
 
-    // WhatsApp URL (Sonu's contact: +91 96103 42763)
-    window.open(`https://wa.me/919610342763?text=${message}`, "_blank");
+    openWhatsApp(
+      [
+        "*New Tool Subscription Order from Nexa Studio Website*",
+        "",
+        ...lines,
+        `*Total Amount:* ${totalText}`,
+        "",
+        "*Please share payment link / license key instructions.*",
+      ].join("\n")
+    );
   };
 
   const handleEmailCheckout = () => {
     if (cart.length === 0) return;
 
-    const recipient = "Goswamisonu2812@gmail.com";
-    const subject = encodeURIComponent(
-      `Subscription Inquiry: ${cart.map((i) => i.name).join(", ")}`
+    const lines = cart.map(
+      (item, index) =>
+        `${index + 1}. ${item.name} (${item.tierName}) x ${item.quantity} = ${formatPrice(item.price * item.quantity)} ${periodLabel(item.billing)}`
     );
-    let body = `Hello Sonu,%0D%0A%0D%0AI would like to subscribe to the following tools from Nexa Studio:%0D%0A%0D%0A`;
-    cart.forEach((item, index) => {
-      body += `${index + 1}. ${item.name} (${item.tierName}) x ${item.quantity} = ₹${(item.price * item.quantity).toLocaleString()} / month%0D%0A`;
-    });
-    body += `%0D%0ATotal: ₹${cartTotal.toLocaleString()} / month%0D%0A%0D%0APlease send the official invoice and payment/activation details.%0D%0A%0D%0AClient Details:%0D%0A- Full Name:%0D%0A- Website/Company URL:%0D%0A- WhatsApp/Phone:`;
 
-    // Direct Gmail Web Compose in a brand new tab
-    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${recipient}&su=${subject}&body=${body}`;
-    const newTab = window.open(gmailUrl, "_blank", "noopener,noreferrer");
-
-    // Fallback if popup blocker intercepts window.open (never change window.location.href)
-    if (!newTab) {
-      const link = document.createElement("a");
-      link.href = gmailUrl;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
+    openGmail(
+      `Subscription Inquiry: ${cart.map((i) => i.name).join(", ")}`,
+      [
+        "Hello Sonu,",
+        "",
+        "I would like to subscribe to the following tools from Nexa Studio:",
+        "",
+        ...lines,
+        "",
+        `Total: ${totalText}`,
+        "",
+        "Please send the official invoice and payment/activation details.",
+        "",
+        "Client Details:",
+        "- Full Name:",
+        "- Website/Company URL:",
+        "- WhatsApp/Phone:",
+      ].join("\n")
+    );
   };
 
   return (
@@ -102,7 +125,7 @@ const CartDrawer = () => {
                   <div className="item-name">{item.name}</div>
                   <div className="item-tier">{item.tierName}</div>
                   <div className="item-bottom">
-                    <div className="item-price">₹{item.price * item.quantity} / mo</div>
+                    <div className="item-price">{formatPrice(item.price * item.quantity)} {item.billing === "yearly" ? "/ yr" : "/ mo"}</div>
                     <div className="qty-controls">
                       <button
                         onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}
@@ -135,15 +158,17 @@ const CartDrawer = () => {
 
         {cart.length > 0 && (
           <div className="cart__footer">
-            <div className="cart__summary">
-              <span className="total-label">Subtotal:</span>
-              <span className="total-amount">
-                ₹{cartTotal}
-                <span style={{ fontSize: "14px", fontWeight: "normal", color: "var(--pra)", marginLeft: "4px" }}>
-                  / month
+            {totals.map(({ billing, amount }) => (
+              <div key={billing} className="cart__summary">
+                <span className="total-label">Subtotal:</span>
+                <span className="total-amount">
+                  {formatPrice(amount)}
+                  <span style={{ fontSize: "14px", fontWeight: "normal", color: "var(--pra)", marginLeft: "4px" }}>
+                    {periodLabel(billing)}
+                  </span>
                 </span>
-              </span>
-            </div>
+              </div>
+            ))}
 
             <div className="checkout-btns">
               <button

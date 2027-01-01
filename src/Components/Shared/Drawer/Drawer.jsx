@@ -38,14 +38,16 @@ const Drawer = ({ isSidebarActive, setIsSidebarActive }) => {
 
   return (
     <div className={`subside__barmenu ${isSidebarActive ? "active" : ""}`}>
-      <div
+      <button
+        type="button"
         onClick={() => setIsSidebarActive(false)}
         className="remove__click d-flex justify-content-center align-items-center"
+        aria-label="Close side panel"
       >
         <i>
           <XLg />
         </i>
-      </div>
+      </button>
       <div className="sub__contact__wrapper d-grid">
         <Link to={"/"} className="side-logo" onClick={() => setIsSidebarActive(false)}>
           <img src={logo} alt="Sonu Goswami | Website Developer in Jodhpur - Nexa Studio" />

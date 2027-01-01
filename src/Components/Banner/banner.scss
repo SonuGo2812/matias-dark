@@ -233,6 +233,11 @@
     }
 }
 .banner__leftinfo{
+    // Its rotated, mostly empty box lies over the hero buttons
+    pointer-events: none;
+    a{
+        pointer-events: auto;
+    }
     position: absolute;
     left: -55px;
     top: 50%;

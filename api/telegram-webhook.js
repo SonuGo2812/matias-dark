@@ -1,4 +1,11 @@
+import { timingSafeEqual } from 'node:crypto';
 import { CHAT_TTL_SECONDS, redisCmd } from './_redis.js';
+
+function isValidSecret(received, expected) {
+  const a = Buffer.from(String(received || ''));
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 async function sendTg(botToken, payload) {
   return fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
@@ -23,9 +30,16 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, status: 'Telegram webhook active' });
   }
 
+  // Telegram sends this header when setWebhook was called with secret_token.
+  // Not enforced until the env variable is set, so replies keep working before that.
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  if (secret && !isValidSecret(req.headers['x-telegram-bot-api-secret-token'], secret)) {
+    return res.status(401).json({ ok: false });
+  }
+
   const update = req.body || {};
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  const allowedUserId = process.env.TELEGRAM_CHAT_ID; // Sonu's user ID: 8630461264
+  const allowedUserId = process.env.TELEGRAM_CHAT_ID; // Sonu's Telegram user ID
 
   // 1. Handle Inline Button Click (fallback for 1-on-1 DM mode)
   if (update.callback_query) {
@@ -33,7 +47,7 @@ export default async function handler(req, res) {
     const chatId = cq.message?.chat?.id;
     const data = cq.data || '';
 
-    if (allowedUserId && String(cq.from?.id) !== String(allowedUserId)) {
+    if (!allowedUserId || String(cq.from?.id) !== String(allowedUserId)) {
       return res.status(200).json({ ok: true });
     }
 
@@ -99,7 +113,7 @@ export default async function handler(req, res) {
   }
 
   // Only allow Sonu's Telegram user ID
-  if (allowedUserId && String(msg.from?.id) !== String(allowedUserId)) {
+  if (!allowedUserId || String(msg.from?.id) !== String(allowedUserId)) {
     return res.status(200).json({ ok: true });
   }
 

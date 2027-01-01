@@ -67,6 +67,10 @@ ul {
   margin: 0;
   list-style: none;
 }
+a[href^="mailto:"],
+a[href^="mailto:"] * {
+  text-transform: none;
+}
 a {
   text-decoration: none;
   text-transform: capitalize;

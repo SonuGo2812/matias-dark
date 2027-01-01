@@ -873,6 +873,21 @@
   }
 }
 
+/* Chat widgets sit above everything, so they would cover the checkout buttons */
+html body.nexa-cart-open {
+  .nexa-live-launcher-pill,
+  .nexa-mode-pill-bar,
+  .nexa-live-window,
+  #cp-s-wrap,
+  #cp-s-box,
+  .cp-saas-robot-wrap,
+  .cp-saas-bubble {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
+
 /* Nav Cart Icon Trigger */
 .nav__cart-btn {
   position: relative;

@@ -2,9 +2,9 @@ import React, { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { toolsData } from "../../Utlits/toolsData";
 import { useCart } from "../../context/CartContext";
+import { openWhatsApp } from "../../Utlits/orderLinks";
 import PageHeader from "../../Components/Shared/PageHeader/PageHeader";
 import {
-  StarFill,
   CheckCircleFill,
   BagCheck,
   Whatsapp,
@@ -50,8 +50,17 @@ const ToolDetails = () => {
     const priceText = isYearly
       ? `${curr}${selectedTier.yearlyPrice.toLocaleString()} / year`
       : `${curr}${selectedTier.price.toLocaleString()} / month`;
-    const text = `*Inquiry / 14-Day Free Trial for ${tool.name}*%0A%0A- Selected Plan: *${selectedTier.name} (${cycleText})*%0A- Regular Price: *${priceText}*%0A- *Requested:* 14-Day Risk-Free Trial Setup (No Upfront Charges)%0A%0APlease share the trial download link and license activation instructions.`;
-    window.open(`https://wa.me/919610342763?text=${text}`, "_blank");
+    openWhatsApp(
+      [
+        `*Inquiry / 14-Day Free Trial for ${tool.name}*`,
+        "",
+        `- Selected Plan: *${selectedTier.name} (${cycleText})*`,
+        `- Regular Price: *${priceText}*`,
+        "- *Requested:* 14-Day Risk-Free Trial Setup (No Upfront Charges)",
+        "",
+        "Please share the trial download link and license activation instructions.",
+      ].join("\n")
+    );
   };
 
   const handleAddToCart = () => {
@@ -61,6 +70,8 @@ const ToolDetails = () => {
         ? `${selectedTier.name} (Yearly - 2 Months Free + 14-Day Trial)`
         : `${selectedTier.name} (14-Day Free Trial Included)`,
       price: currentPrice,
+      originalPrice: isYearly ? selectedTier.price * 12 : selectedTier.originalPrice,
+      billing: isYearly ? "yearly" : "monthly",
     };
     addToCart(tool, tierForCart);
   };
@@ -409,18 +420,7 @@ const ToolDetails = () => {
             <div className="col-lg-4">
               <div className="product__buy-card" data-aos="fade-left">
                 <span className="buy__badge">{tool.badge || "Verified Tool"}</span>
-                <h1 className="buy__title">{tool.name}</h1>
-
-                <div className="buy__rating">
-                  <StarFill />
-                  <StarFill />
-                  <StarFill />
-                  <StarFill />
-                  <StarFill />
-                  <span>
-                    {tool.rating} ({tool.reviewsCount} verified reviews)
-                  </span>
-                </div>
+                <h2 className="buy__title">{tool.name}</h2>
 
                 {/* Monthly / Yearly Billing Toggle */}
                 {tool.licenseTiers.some((t) => t.yearlyPrice) && (

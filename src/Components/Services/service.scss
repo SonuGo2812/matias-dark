@@ -18,8 +18,13 @@
         font-size: 20px;
       }
       .cont {
+        .service__sub {
+          width: auto;
+          margin: 6px 0 0;
+          color: var(--pra);
+        }
         h2, h3 {
-          font-size: inherit;
+          font-size: 20px;
           margin: 0;
           a {
             color: var(--white);
