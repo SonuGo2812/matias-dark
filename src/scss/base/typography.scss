@@ -6,6 +6,14 @@ body {
   background-color: var(--body);
   @include bodyfont;
 }
+// "hidden" does not stop phones from widening the page when a card slides in
+// from the side, "clip" does. Older browsers keep "hidden".
+@supports (overflow-x: clip) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
 
 h2,
 h3,
