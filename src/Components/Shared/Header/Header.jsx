@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { HashLink } from "react-router-hash-link";
 import { List, ArrowRight, Bag } from "react-bootstrap-icons";
@@ -59,29 +59,39 @@ const Header = () => {
   const [menuActive, setMenuActive] = useState(false);
   const { cartCount, setIsCartOpen } = useCart();
 
+  const headerRef = useRef(null);
+
   useEffect(() => {
+    const header = headerRef.current;
+    const parent = header.parentElement;
+
+    // A fixed header leaves the page flow. Its height is kept free above the
+    // content, so nothing jumps and menu links land where they should.
+    const isSticky = () => {
+      if (window.scrollY >= 35) {
+        parent.style.paddingTop = `${header.offsetHeight}px`;
+        header.classList.add("menu-fixed", "animated", "fadeInDown");
+      } else {
+        header.classList.remove("menu-fixed");
+        parent.style.paddingTop = "";
+      }
+    };
+
     window.addEventListener("scroll", isSticky);
+    window.addEventListener("resize", isSticky);
     return () => {
       window.removeEventListener("scroll", isSticky);
+      window.removeEventListener("resize", isSticky);
+      parent.style.paddingTop = "";
     };
   }, []);
-
-  const isSticky = () => {
-    const header = document.querySelector(".header-section");
-    if (!header) return;
-    const scrollTop = window.scrollY;
-
-    scrollTop >= 35
-      ? header.classList.add("menu-fixed", "animated", "fadeInDown")
-      : header.classList.remove("menu-fixed");
-  };
 
   const handleHeaderToggle = () => {
     setMenuActive(!menuActive);
   };
 
   return (
-    <header className={`header-section `}>
+    <header ref={headerRef} className="header-section">
       <div className="container">
         <div className="header-wrapper">
           <div className="main__logo">
