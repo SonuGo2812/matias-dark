@@ -33,9 +33,7 @@ const ProjectCard = ({
     <div
       className={`project__item ${
         index === 2 || index === 3 ? "project__item--wide-cover" : ""
-      } ${
-        index !== 2 && "cus__mb60"
-      }`}
+      } cus__mb60`}
       data-aos="fade-up"
       data-aos-duration="1000"
     >

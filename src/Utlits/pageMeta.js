@@ -12,7 +12,7 @@ export const pageMeta = {
   "/portfolio": {
     title: "Portfolio & Client Projects | Sonu Goswami - Nexa Studio Jodhpur",
     description:
-      "Website projects by Sonu Goswami: WordPress, Shopify and custom websites for clinics, coaches, manufacturers and online stores.",
+      "Website projects by Sonu Goswami: WordPress and custom websites for clinics, coaches, academies and manufacturers.",
   },
   "/tools": {
     title: "Custom Web Tools & Software Store | Nexa Studio - Sonu Goswami",
