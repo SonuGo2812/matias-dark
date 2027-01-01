@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { toolsData } from "../../Utlits/toolsData";
 import { useCart } from "../../context/CartContext";
+import usePageMeta from "../../Utlits/usePageMeta";
+import NotFound from "../NotFound";
 import { openWhatsApp } from "../../Utlits/orderLinks";
 import PageHeader from "../../Components/Shared/PageHeader/PageHeader";
 import {
@@ -15,12 +17,9 @@ import {
   ChevronUp,
 } from "react-bootstrap-icons";
 
-const ToolDetails = () => {
-  const { id } = useParams();
+const ToolDetailsView = ({ tool }) => {
   const { addToCart } = useCart();
-
-  // Find tool by slug or default to Chat Pilot
-  const tool = toolsData.find((t) => t.slug === id || t.id === id) || toolsData[0];
+  usePageMeta(`/tools/${tool.slug}`);
 
   const [activeImage, setActiveImage] = useState(
     tool.gallery?.[0]?.url || tool.bannerImage
@@ -31,11 +30,7 @@ const ToolDetails = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    setActiveImage(tool.gallery?.[0]?.url || tool.bannerImage);
-    setSelectedTier(tool.licenseTiers[0]);
-    setBillingCycle("monthly");
-    document.title = `${tool.name} | Nexa Studio`;
-  }, [id, tool]);
+  }, []);
 
   const isYearly = billingCycle === "yearly" && selectedTier.yearlyPrice;
   const currentPrice = isYearly ? selectedTier.yearlyPrice : selectedTier.price;
@@ -578,6 +573,15 @@ const ToolDetails = () => {
       </section>
     </>
   );
+};
+
+// Finds the tool first, so the hooks above always run with a real one.
+// The key starts each tool page fresh (image, plan, billing).
+const ToolDetails = () => {
+  const { id } = useParams();
+  const tool = toolsData.find((t) => t.slug === id);
+
+  return tool ? <ToolDetailsView key={tool.id} tool={tool} /> : <NotFound />;
 };
 
 export default ToolDetails;

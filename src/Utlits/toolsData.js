@@ -14,21 +14,21 @@ export const toolsData = [
     originalPrice: 1399,
     billingPeriod: "Monthly",
     discount: "50% OFF",
-    bannerImage: "/images/tools/chat-pilot/chat-pilot-hero-banner.jpg",
+    bannerImage: "/images/tools/chat-pilot/chat-pilot-hero-banner.webp",
     gallery: [
       {
         id: 1,
-        url: "/images/tools/chat-pilot/chat-pilot-hero-banner.jpg",
+        url: "/images/tools/chat-pilot/chat-pilot-hero-banner.webp",
         title: "Chat Pilot Live AI Co-pilot Interface",
       },
       {
         id: 2,
-        url: "/images/tools/chat-pilot/chat-pilot-leads-showcase.jpg",
+        url: "/images/tools/chat-pilot/chat-pilot-leads-showcase.webp",
         title: "Intelligent Lead Capture & Appointment Booking",
       },
       {
         id: 3,
-        url: "/images/tools/chat-pilot/chat-pilot-analytics-screen.jpg",
+        url: "/images/tools/chat-pilot/chat-pilot-analytics-screen.webp",
         title: "0.05s Smart Cache Performance & Analytics",
       },
     ],
@@ -179,21 +179,21 @@ export const toolsData = [
     originalPrice: 1999,
     billingPeriod: "Monthly",
     discount: "50% OFF",
-    bannerImage: "/images/tools/sentinel/sentinel-hero-dashboard.jpg",
+    bannerImage: "/images/tools/sentinel/sentinel-hero-dashboard.webp",
     gallery: [
       {
         id: 1,
-        url: "/images/tools/sentinel/sentinel-hero-dashboard.jpg",
+        url: "/images/tools/sentinel/sentinel-hero-dashboard.webp",
         title: "Sentinel Security Cloud Dashboard & Live File Integrity Matrix",
       },
       {
         id: 2,
-        url: "/images/tools/sentinel/sentinel-telegram-alerts.jpg",
+        url: "/images/tools/sentinel/sentinel-telegram-alerts.webp",
         title: "Telegram Instant Threat Interception & 1-Tap Quarantine Controller",
       },
       {
         id: 3,
-        url: "/images/tools/sentinel/sentinel-forensics-screen.jpg",
+        url: "/images/tools/sentinel/sentinel-forensics-screen.webp",
         title: "Forensic File Audit, SHA-256 Baseline & Self-Healing Armor",
       },
     ],

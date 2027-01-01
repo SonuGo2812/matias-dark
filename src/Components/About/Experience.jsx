@@ -1,5 +1,5 @@
 import React from "react";
-import experiencePhoto from "../../assets/img/about/experience-photo.png";
+import experiencePhoto from "../../assets/img/about/experience-photo.webp";
 
 const Experience = ({ isTabActive }) => {
   return (
@@ -8,7 +8,7 @@ const Experience = ({ isTabActive }) => {
         <div className="row g-4 align-items-lg-start align-items-center">
           <div className="col-lg-5">
             <div className="about__onethumb">
-              <img src={experiencePhoto} alt="Sonu Goswami - 5+ Years Web Development Experience in Jodhpur" />
+              <img src={experiencePhoto} loading="lazy" alt="Sonu Goswami - 5+ Years Web Development Experience in Jodhpur" />
             </div>
           </div>
           <div className="col-lg-7">

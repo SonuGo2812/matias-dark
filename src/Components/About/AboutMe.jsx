@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import personalInfoPhoto from "../../assets/img/about/personal-info-photo.png";
+import personalInfoPhoto from "../../assets/img/about/personal-info-photo.webp";
 
 import AOS from "aos";
 import "aos/dist/aos.css";

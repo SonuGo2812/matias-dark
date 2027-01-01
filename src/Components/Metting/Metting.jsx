@@ -1,6 +1,6 @@
 import React from "react";
 import { Envelope, GeoAlt } from "react-bootstrap-icons";
-import mettingImag from "../../assets/img/project/web-design-creator.png";
+import mettingImag from "../../assets/img/project/web-design-creator.webp";
 const Metting = () => {
   return (
     <section className="project__metting overhid pt-120 pb-120">
@@ -58,7 +58,7 @@ const Metting = () => {
               data-aos="zoom-in"
               data-aos-duration="2000"
             >
-              <img src={mettingImag} alt="Custom Web Development by Sonu Goswami in Jodhpur" />
+              <img src={mettingImag} loading="lazy" width="504" height="336" alt="Custom Web Development by Sonu Goswami in Jodhpur" />
             </div>
           </div>
         </div>

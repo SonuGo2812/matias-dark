@@ -1,5 +1,4 @@
 .project__metting {
-  background: url("../../assets/img/about/about-bg.png") no-repeat center center;
   background-size: cover;
   padding: 60px 0px;
   overflow: hidden;
@@ -9,6 +8,7 @@
   padding-left: 10px;
   img {
     width: 100%;
+    height: auto;
     border-radius: 10px;
     display: block;
     object-fit: cover;

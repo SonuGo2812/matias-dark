@@ -5,6 +5,7 @@ import Contact from "../Pages/Contact/Contact";
 import Protfolio from "../Pages/Protfolio/Protfolio";
 import AllTools from "../Pages/Tools/AllTools";
 import ToolDetails from "../Pages/Tools/ToolDetails";
+import NotFound from "../Pages/NotFound";
 
 export const router = createBrowserRouter([
   {
@@ -25,7 +26,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "/store",
-        element: <AllTools />,
+        element: <Navigate to="/tools" replace />,
       },
       {
         path: "/tools/:id",
@@ -38,6 +39,10 @@ export const router = createBrowserRouter([
       {
         path: "/protfolio",
         element: <Navigate to="/portfolio" replace />,
+      },
+      {
+        path: "*",
+        element: <NotFound />,
       },
     ],
   },

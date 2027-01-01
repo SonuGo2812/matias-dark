@@ -1,4 +1,5 @@
-import React, { useEffect } from "react";
+import React from "react";
+import usePageMeta from "../Utlits/usePageMeta";
 import { ScrollRestoration } from "react-router-dom";
 
 import { serviceLabels, statsLabels } from "../Utlits/marqueeItems";
@@ -12,9 +13,7 @@ import MarqueeWapper from "../Components/Shared/Marquee/MarqueeWapper";
 import Awards from "../Components/About/Awards";
 
 const Home = () => {
-  useEffect(() => {
-    document.title = "Sonu Goswami | Website Developer in Jodhpur - Nexa Studio";
-  }, []);
+  usePageMeta("/");
 
   return (
     <>

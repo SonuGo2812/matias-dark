@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import usePageMeta from "../../Utlits/usePageMeta";
 
 import { imagesList, projectList } from "../../Utlits/projectList";
 import PageHeader from "../../Components/Shared/PageHeader/PageHeader";
@@ -30,9 +31,7 @@ const Protfolio = () => {
   const [currentId, setCurrentId] = useState(0);
   const [currentCategory, setCurrentCategory] = useState("all");
 
-  useEffect(() => {
-    document.title = "Portfolio & Client Projects | Sonu Goswami - Nexa Studio Jodhpur";
-  }, []);
+  usePageMeta("/portfolio");
 
   const filterProject =
     currentCategory === "all"
@@ -75,10 +74,11 @@ const Protfolio = () => {
             </ul>
             <div className="tabcontents project__wrapone">
               {filterProject.map(
-                ({ heading, id, image, projectUrl, subHeading }, index) => (
+                ({ heading, id, image, imageHeight, projectUrl, subHeading }, index) => (
                   <ProjectCard
                     key={id}
                     image={image}
+                    imageHeight={imageHeight}
                     heading={heading}
                     subHeading={subHeading}
                     projectUrl={projectUrl}

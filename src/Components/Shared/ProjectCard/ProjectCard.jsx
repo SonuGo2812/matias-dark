@@ -10,6 +10,7 @@ const ProjectCard = ({
   openLightbox,
   navigate,
   projectUrl,
+  imageHeight = 443,
 }) => {
   const handlePreview = () => {
     if (projectUrl) {
@@ -45,11 +46,11 @@ const ProjectCard = ({
           rel="noreferrer"
           className="thumb mb-30 imgc d-block"
         >
-          <img src={image} alt={`${heading} - Website Project by Sonu Goswami, Nexa Studio Jodhpur`} />
+          <img src={image} loading="lazy" width="630" height={imageHeight} alt={`${heading} - Website Project by Sonu Goswami, Nexa Studio Jodhpur`} />
         </a>
       ) : (
         <div onClick={handlePreview} className="thumb mb-30 imgc">
-          <img src={image} alt={`${heading} - Website Project by Sonu Goswami, Nexa Studio Jodhpur`} />
+          <img src={image} loading="lazy" width="630" height={imageHeight} alt={`${heading} - Website Project by Sonu Goswami, Nexa Studio Jodhpur`} />
         </div>
       )}
       <div className="content d-flex align-items-center justify-content-between gap-2">

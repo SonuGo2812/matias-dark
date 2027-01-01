@@ -1,17 +1,18 @@
-import almostKoachHome from "../assets/img/project/almostkoach-home.png";
-import attainMedspaHome from "../assets/img/project/attainmedspa-home.png";
-import blueEssenceHome from "../assets/img/project/blueessencewater-home.png";
-import darkHorseHome from "../assets/img/project/darkhorsediesel-home.png";
-import drShikhaHome from "../assets/img/project/drshikha-home.png";
-import futuraHome from "../assets/img/project/futurausa-home.png";
-import growbizonHome from "../assets/img/project/growbizon-home.png";
-import tescoSpaceHome from "../assets/img/project/tesco-space-home.png";
-import ynsculptHome from "../assets/img/project/ynsculpt-home.png";
+import almostKoachHome from "../assets/img/project/almostkoach-home.webp";
+import attainMedspaHome from "../assets/img/project/attainmedspa-home.webp";
+import blueEssenceHome from "../assets/img/project/blueessencewater-home.webp";
+import darkHorseHome from "../assets/img/project/darkhorsediesel-home.webp";
+import drShikhaHome from "../assets/img/project/drshikha-home.webp";
+import futuraHome from "../assets/img/project/futurausa-home.webp";
+import growbizonHome from "../assets/img/project/growbizon-home.webp";
+import tescoSpaceHome from "../assets/img/project/tesco-space-home.webp";
+import ynsculptHome from "../assets/img/project/ynsculpt-home.webp";
 
 export const projectList = [
   {
     id: 1,
     image: futuraHome,
+    imageHeight: 354,
     heading: "Futura USA",
     subHeading: "Architectural Metals Website",
     projectUrl: "https://futurausa.com/",

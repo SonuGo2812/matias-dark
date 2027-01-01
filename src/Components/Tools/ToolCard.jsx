@@ -13,7 +13,7 @@ const ToolCard = ({ tool }) => {
 
       <div className="tool__thumb">
         <Link to={`/tools/${tool.slug}`}>
-          <img src={tool.bannerImage} alt={tool.name} />
+          <img src={tool.bannerImage} loading="lazy" alt={tool.name} />
         </Link>
         <span className="tool__category">{tool.category}</span>
       </div>

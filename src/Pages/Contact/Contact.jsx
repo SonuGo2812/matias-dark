@@ -1,12 +1,11 @@
-import React, { useEffect } from "react";
+import React from "react";
+import usePageMeta from "../../Utlits/usePageMeta";
 import PageHeader from "../../Components/Shared/PageHeader/PageHeader";
 import Form from "../../Components/Shared/Form/Form";
 import { ScrollRestoration } from "react-router-dom";
 
 const Contact = () => {
-  useEffect(() => {
-    document.title = "Contact Sonu Goswami | Website Developer in Jodhpur - Nexa Studio";
-  }, []);
+  usePageMeta("/contact");
 
   return (
     <>

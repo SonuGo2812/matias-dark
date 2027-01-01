@@ -1,8 +1,17 @@
 {
-  "rewrites": [
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "trailingSlash": false,
+  "redirects": [
     {
-      "source": "/((?!api/).*)",
-      "destination": "/index.html"
+      "source": "/store",
+      "destination": "/tools",
+      "permanent": true
+    },
+    {
+      "source": "/protfolio",
+      "destination": "/portfolio",
+      "permanent": true
     }
   ]
 }

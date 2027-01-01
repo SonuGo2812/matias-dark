@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { HashLink } from "react-router-hash-link";
 
-import bannerMan from "../../assets/img/banner/banner-man.png";
+import bannerMan from "../../assets/img/banner/banner-man.webp";
 import scrollDown from "../../assets/img/banner/scroll-down.png";
 import dial from "../../assets/img/banner/dial.png";
 

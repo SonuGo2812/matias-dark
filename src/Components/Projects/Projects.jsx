@@ -15,10 +15,11 @@ const Projects = () => {
         />
 
         <div className={`project__wrapone`}>
-          {homeProjectList.map(({ heading, id, image, projectUrl, subHeading }, index) => (
+          {homeProjectList.map(({ heading, id, image, imageHeight, projectUrl, subHeading }, index) => (
             <ProjectCard
               key={id}
               image={image}
+              imageHeight={imageHeight}
               heading={heading}
               subHeading={subHeading}
               projectUrl={projectUrl}

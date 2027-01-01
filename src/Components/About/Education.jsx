@@ -1,5 +1,5 @@
 import React from "react";
-import educationPhoto from "../../assets/img/about/education-photo.png";
+import educationPhoto from "../../assets/img/about/education-photo.webp";
 
 const Education = ({ isTabActive }) => {
   return (
@@ -8,7 +8,7 @@ const Education = ({ isTabActive }) => {
         <div className="row g-4 align-items-lg-start align-items-center">
           <div className="col-lg-5">
             <div className="about__onethumb">
-              <img src={educationPhoto} alt="Computer Applications and Web Development Studies - Sonu Goswami" />
+              <img src={educationPhoto} loading="lazy" alt="Computer Applications and Web Development Studies - Sonu Goswami" />
             </div>
           </div>
           <div className="col-lg-7">
